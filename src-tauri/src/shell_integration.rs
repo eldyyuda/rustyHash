@@ -4,11 +4,11 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ShellError {
-    #[error("Integrasi menu Explorer hanya tersedia di Windows.")]
+    #[error("Explorer context menu integration is only available on Windows.")]
     UnsupportedPlatform,
-    #[error("Gagal menentukan lokasi aplikasi saat ini: {0}")]
+    #[error("Could not determine the current application path: {0}")]
     CurrentExe(String),
-    #[error("Gagal memperbarui registry Windows (HKCU): {0}")]
+    #[error("Could not update the Windows registry (HKCU): {0}")]
     Registry(String),
 }
 
@@ -29,7 +29,7 @@ mod platform {
 
     const FILE_KEY: &str = r"Software\Classes\*\shell\rustyHash";
     const DIR_KEY: &str = r"Software\Classes\Directory\shell\rustyHash";
-    const MENU_LABEL: &str = "Hitung hash dengan rustyHash";
+    const MENU_LABEL: &str = "Calculate hash with rustyHash";
 
     fn register_key(hkcu: &RegKey, subkey_path: &str, exe_str: &str, cmd: &str) -> io::Result<()> {
         let (key, _) = hkcu.create_subkey_with_flags(subkey_path, KEY_WRITE)?;

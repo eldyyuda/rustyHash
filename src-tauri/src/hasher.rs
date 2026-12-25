@@ -57,11 +57,11 @@ impl Algorithm {
 
 #[derive(Debug, Error)]
 pub enum HashError {
-    #[error("Proses dibatalkan pengguna.")]
+    #[error("The operation was cancelled.")]
     Cancelled,
-    #[error("File berubah saat sedang dibaca. Tunggu proses lain selesai, lalu ulangi.")]
+    #[error("The file changed while it was being read. Wait for other processes to finish, then try again.")]
     FileChanged,
-    #[error("Item bukan file reguler.")]
+    #[error("The item is not a regular file.")]
     NotAFile,
     #[error("{message}")]
     Io {
@@ -98,31 +98,28 @@ fn map_io_error(err: &io::Error) -> (&'static str, &'static str) {
             2 | 3 => {
                 return (
                     "not_found",
-                    "File tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",
+                    "File not found. It may have been moved or deleted.",
                 );
             }
             5 => {
                 return (
                     "access_denied",
-                    "Akses ke file ditolak. Periksa izin file atau tutup program yang membatasinya.",
+                    "Access to the file was denied. Check its permissions or close programs that may be using it.",
                 );
             }
             32 | 33 => {
                 return (
                     "file_locked",
-                    "File sedang dipakai program lain. Tutup programnya, lalu coba lagi.",
+                    "The file is in use by another program. Close it, then try again.",
                 );
             }
             123 | 161 => {
-                return (
-                    "invalid_path",
-                    "Path file tidak valid atau terlalu panjang.",
-                );
+                return ("invalid_path", "The file path is invalid or too long.");
             }
             362 | 380 | 384 | 395 | 396 => {
                 return (
                     "cloud_placeholder",
-                    "File cloud belum tersedia secara lokal. Unduh file terlebih dahulu, lalu coba lagi.",
+                    "The cloud file is not available locally. Download it, then try again.",
                 );
             }
             _ => {}
@@ -132,20 +129,20 @@ fn map_io_error(err: &io::Error) -> (&'static str, &'static str) {
     match err.kind() {
         io::ErrorKind::NotFound => (
             "not_found",
-            "File tidak ditemukan. Mungkin sudah dipindahkan atau dihapus.",
+            "File not found. It may have been moved or deleted.",
         ),
         io::ErrorKind::PermissionDenied => (
             "access_denied",
-            "Akses ke file ditolak. Periksa izin file atau coba dari lokasi yang dapat dibaca.",
+            "Access to the file was denied. Check its permissions or try a readable location.",
         ),
-        io::ErrorKind::InvalidInput => ("invalid_path", "Path file tidak valid."),
+        io::ErrorKind::InvalidInput => ("invalid_path", "The file path is invalid."),
         io::ErrorKind::UnexpectedEof => (
             "unexpected_eof",
-            "Ukuran file berubah saat dibaca. Pastikan tidak ada program yang memodifikasi file.",
+            "The file size changed while it was being read. Make sure no program is modifying it.",
         ),
         _ => (
             "io_error",
-            "Gagal membaca file. Pastikan file tersedia, tidak terkunci, dan disk dapat diakses.",
+            "Could not read the file. Make sure it is available, not locked, and the disk is accessible.",
         ),
     }
 }

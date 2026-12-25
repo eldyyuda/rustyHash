@@ -71,7 +71,7 @@ export function HashTable({
       {
         id: "name",
         accessorKey: "name",
-        header: "Nama file",
+        header: "Name",
         size: 220,
         minSize: 120,
         cell: (ctx) => {
@@ -103,7 +103,7 @@ export function HashTable({
             return (
               <span
                 className="status-badge status-error"
-                title={row.errorMessage ?? "Gagal membaca file."}
+                title={row.errorMessage ?? "Failed to read file."}
               >
                 <IconWarn size={12} />
                 <span className="cell-ellipsis">Error</span>
@@ -117,7 +117,7 @@ export function HashTable({
                 ? Math.min(100, Math.round((row.bytesDone / row.size) * 100))
                 : 0;
             return (
-              <div className="row-progress-wrap" aria-label={`Memproses ${pct}%`}>
+              <div className="row-progress-wrap" aria-label={`Hashing ${pct}%`}>
                 <div className="row-progress-track">
                   <div className="row-progress-fill" style={{ width: `${pct}%` }} />
                 </div>
@@ -127,7 +127,7 @@ export function HashTable({
           }
 
           if (row.status === "queued") {
-            return <span className="status-badge status-queued">Antre</span>;
+            return <span className="status-badge status-queued">Queued</span>;
           }
 
           if (ms === "match") {
@@ -143,7 +143,7 @@ export function HashTable({
             return (
               <span className="status-badge status-mismatch">
                 <IconX size={12} />
-                <span>Beda</span>
+                <span>Mismatch</span>
               </span>
             );
           }
@@ -154,14 +154,14 @@ export function HashTable({
       {
         id: "identical",
         accessorFn: (r) => identicalGroups.get(r.rowId) ?? Number.MAX_SAFE_INTEGER,
-        header: "Identik",
+        header: "Identical",
         size: 80,
         minSize: 64,
         cell: (ctx) => {
           const grp = identicalGroups.get(ctx.row.original.rowId);
           if (!grp) return <span className="muted-text">-</span>;
           return (
-            <span className="dup-badge" title={`Grup file identik #${grp}`}>
+            <span className="dup-badge" title={`Identical file group #${grp}`}>
               <IconDuplicate size={12} />
               <span>{grp}</span>
             </span>
@@ -182,7 +182,7 @@ export function HashTable({
         if (row.status === "error") {
           return (
             <span className="cell-ellipsis danger-text" title={row.errorMessage ?? ""}>
-              {row.errorMessage ?? "Gagal membaca file"}
+              {row.errorMessage ?? "Failed to read file"}
             </span>
           );
         }
@@ -208,11 +208,14 @@ export function HashTable({
       {
         id: "size",
         accessorKey: "size",
-        header: "Ukuran",
+        header: "Size",
         size: 92,
         minSize: 70,
         cell: (ctx) => (
-          <span className="mono-text align-right" title={`${ctx.row.original.size} byte`}>
+          <span
+            className="mono-text align-right"
+            title={`${ctx.row.original.size} ${ctx.row.original.size === 1 ? "byte" : "bytes"}`}
+          >
             {formatBytes(ctx.row.original.size)}
           </span>
         ),
@@ -220,7 +223,7 @@ export function HashTable({
       {
         id: "modifiedMs",
         accessorKey: "modifiedMs",
-        header: "Waktu diubah",
+        header: "Modified",
         size: 148,
         minSize: 110,
         cell: (ctx) => (
@@ -232,7 +235,7 @@ export function HashTable({
       {
         id: "extension",
         accessorKey: "extension",
-        header: "Ekstensi",
+        header: "Extension",
         size: 72,
         minSize: 56,
         cell: (ctx) => (
@@ -420,7 +423,7 @@ export function HashTable({
         style={{ minWidth: `${totalWidth}px` }}
         role="grid"
         aria-multiselectable="true"
-        aria-label="Tabel hasil hash"
+        aria-label="Hash results table"
         aria-rowcount={sortedRows.length + 1}
         aria-colcount={table.getVisibleLeafColumns().length}
       >

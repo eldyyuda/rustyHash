@@ -46,19 +46,19 @@ pub struct ExportRow {
 
 #[derive(Debug, Error)]
 pub enum ExportError {
-    #[error("Tidak ada data untuk diekspor.")]
+    #[error("No data to export.")]
     EmptyRows,
-    #[error("Jumlah baris melebihi batas ekspor ({MAX_EXPORT_ROWS}).")]
+    #[error("Export row limit exceeded ({MAX_EXPORT_ROWS}).")]
     TooManyRows,
-    #[error("Tujuan file ekspor tidak valid.")]
+    #[error("The export destination is invalid.")]
     InvalidDestination,
-    #[error("Gagal menulis file ekspor: {0}")]
+    #[error("Could not write the export file: {0}")]
     Io(#[from] io::Error),
-    #[error("Gagal membentuk CSV: {0}")]
+    #[error("Could not create CSV: {0}")]
     Csv(#[from] csv::Error),
-    #[error("Gagal membentuk JSON: {0}")]
+    #[error("Could not create JSON: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("Gagal membentuk XML: {0}")]
+    #[error("Could not create XML: {0}")]
     Xml(String),
 }
 
@@ -107,15 +107,15 @@ pub fn format_hash_value(alg: Algorithm, raw: &str, options: &ExportOptions) -> 
 
 fn build_fields(row: &ExportRow, options: &ExportOptions) -> Vec<(String, String)> {
     let mut fields = vec![
-        ("Nama file".to_string(), row.name.clone()),
+        ("File name".to_string(), row.name.clone()),
         ("Status".to_string(), row.status.clone()),
     ];
 
     if let Some(group) = row.identical_group {
-        fields.push(("Grup identik".to_string(), format!("Grup {group}")));
+        fields.push(("Identical group".to_string(), format!("Group {group}")));
     }
     if !row.match_state.is_empty() {
-        fields.push(("Cocok".to_string(), row.match_state.clone()));
+        fields.push(("Match".to_string(), row.match_state.clone()));
     }
 
     for alg in &options.algorithms {
@@ -127,19 +127,16 @@ fn build_fields(row: &ExportRow, options: &ExportOptions) -> Vec<(String, String
         }
     }
 
-    fields.push(("Ukuran (byte)".to_string(), row.size.to_string()));
+    fields.push(("Size (bytes)".to_string(), row.size.to_string()));
     if let Some(modified_ms) = row.modified_ms {
-        fields.push((
-            "Waktu diubah (Epoch ms)".to_string(),
-            modified_ms.to_string(),
-        ));
+        fields.push(("Modified (epoch ms)".to_string(), modified_ms.to_string()));
     }
     if !row.extension.is_empty() {
-        fields.push(("Ekstensi".to_string(), row.extension.clone()));
+        fields.push(("Extension".to_string(), row.extension.clone()));
     }
     fields.push(("Path".to_string(), row.path.clone()));
     if let Some(duration_ms) = row.duration_ms {
-        fields.push(("Durasi (ms)".to_string(), duration_ms.to_string()));
+        fields.push(("Hash duration (ms)".to_string(), duration_ms.to_string()));
     }
     if let Some(error) = &row.error {
         fields.push(("Error".to_string(), error.clone()));
@@ -151,7 +148,7 @@ pub fn render_csv(rows: &[ExportRow], options: &ExportOptions) -> Result<String,
     let mut wtr = csv::WriterBuilder::new()
         .flexible(true)
         .from_writer(Vec::new());
-    wtr.write_record(["Informasi", "Nilai"])?;
+    wtr.write_record(["Information", "Value"])?;
 
     for (row_index, row) in rows.iter().enumerate() {
         if row_index > 0 {
@@ -185,8 +182,8 @@ pub fn render_txt(rows: &[ExportRow], options: &ExportOptions) -> String {
 
 pub fn render_html(rows: &[ExportRow], options: &ExportOptions) -> String {
     let mut out = String::new();
-    out.push_str("<!doctype html>\n<html lang=\"id\">\n<head>\n<meta charset=\"utf-8\">\n");
-    out.push_str("<title>Laporan Hash - rustyHash</title>\n<style>\n");
+    out.push_str("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n");
+    out.push_str("<title>Hash report - rustyHash</title>\n<style>\n");
     out.push_str("body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:#17202e;background:#f7f8fa;margin:16px}\n");
     out.push_str("h1{font-size:16px;margin:0 0 12px}\n");
     out.push_str(".file-result{padding:12px 0;border-bottom:1px solid #d5d9e0}\n");
@@ -196,9 +193,11 @@ pub fn render_html(rows: &[ExportRow], options: &ExportOptions) -> String {
     out.push_str("dd{margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}\n");
     out.push_str("dd.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;word-break:break-all}\n");
     out.push_str("</style>\n</head>\n<body>\n");
+    let file_label = if rows.len() == 1 { "file" } else { "files" };
     out.push_str(&format!(
-        "<h1>Laporan rustyHash ({} file)</h1>\n",
-        rows.len()
+        "<h1>rustyHash report ({} {})</h1>\n",
+        rows.len(),
+        file_label
     ));
 
     for row in rows {
@@ -412,9 +411,9 @@ mod tests {
         hashes.insert(Algorithm::Crc32, "cbf43926".to_string());
         ExportRow {
             name: "=cmd|' /C calc'!A0, <script>alert(\"x\")</script> & file.txt".to_string(),
-            status: "Selesai".to_string(),
+            status: "Done".to_string(),
             identical_group: Some(1),
-            match_state: "Cocok".to_string(),
+            match_state: "Match".to_string(),
             hashes,
             size: 1234,
             modified_ms: Some(1_700_000_000_000),
@@ -455,12 +454,13 @@ mod tests {
             .map(|record| record.expect("csv record"))
             .collect();
 
-        assert_eq!(records[0].get(0), Some("Informasi"));
+        assert_eq!(records[0].get(0), Some("Information"));
+        assert_eq!(records[0].get(1), Some("Value"));
         assert!(records
             .iter()
             .all(|record| record.iter().all(str::is_empty) || record.len() == 2));
         assert!(records.iter().any(|record| {
-            record.get(0) == Some("Nama file")
+            record.get(0) == Some("File name")
                 && record.get(1)
                     == Some("'=cmd|' /C calc'!A0, <script>alert(\"x\")</script> & file.txt")
         }));
@@ -484,7 +484,7 @@ mod tests {
             .iter()
             .all(|record| record.iter().all(str::is_empty) || record.len() == 2));
         assert!(records.iter().any(|record| {
-            record.get(0) == Some("Nama file") && record.get(1) == Some("second.txt")
+            record.get(0) == Some("File name") && record.get(1) == Some("second.txt")
         }));
         assert!(records
             .iter()
@@ -496,6 +496,8 @@ mod tests {
         let out = render_html(&[sample_row()], &sample_options());
         assert!(!out.contains("<script>"));
         assert!(!out.contains("<table"));
+        assert!(out.contains("<html lang=\"en\">"));
+        assert!(out.contains("<title>Hash report - rustyHash</title>"));
         assert!(out.contains("<section class=\"file-result\">"));
         assert!(out.contains("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"));
         assert!(out.contains("&amp; &#39;dua&#39;.txt"));
@@ -535,7 +537,7 @@ mod tests {
         row.name = "=bad\tname\nline2".to_string();
         let out = render_txt(&[row], &sample_options());
         let lines: Vec<&str> = out.lines().collect();
-        assert!(lines.contains(&"Nama file: '=bad name line2"));
+        assert!(lines.contains(&"File name: '=bad name line2"));
         assert!(lines.contains(
             &"SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         ));

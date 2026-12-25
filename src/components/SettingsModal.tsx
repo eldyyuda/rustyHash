@@ -80,13 +80,13 @@ export function SettingsModal({
       >
         <div className="modal-header">
           <h2 id="settings-title" className="modal-title">
-            Pengaturan
+            Settings
           </h2>
           <button
             type="button"
             className="btn-icon"
             onClick={onClose}
-            aria-label="Tutup pengaturan"
+            aria-label="Close settings"
             autoFocus
           >
             <IconX />
@@ -95,9 +95,9 @@ export function SettingsModal({
 
         <div className="modal-body settings-sections">
           <section className="settings-section">
-            <h3 className="section-title">Algoritma hash</h3>
+            <h3 className="section-title">Hash algorithms</h3>
             <p className="muted-text">
-              Perubahan berlaku untuk file yang ditambahkan berikutnya. Minimal satu algoritma harus aktif.
+              Changes apply to files added from now on. Keep at least one algorithm enabled.
             </p>
             <div className="alg-grid">
               {ALL_ALGORITHMS.map((alg) => {
@@ -113,7 +113,7 @@ export function SettingsModal({
                     />
                     <span className="alg-label">
                       <strong>{meta.label}</strong>
-                      {meta.weak ? <span className="tag-warn">Kompatibilitas</span> : null}
+                      {meta.weak ? <span className="tag-warn">Compatibility</span> : null}
                     </span>
                   </label>
                 );
@@ -123,21 +123,21 @@ export function SettingsModal({
               <div className="notice-box notice-warn" role="note">
                 <IconWarn />
                 <span>
-                  MD5, SHA-1, dan CRC32 hanya untuk kompatibilitas dan tidak aman untuk menjamin keaslian file. Gunakan SHA-256 atau lebih kuat untuk verifikasi keamanan.
+                  MD5, SHA-1, and CRC32 are for compatibility only and are not secure for verifying file authenticity. Use SHA-256 or stronger for security checks.
                 </span>
               </div>
             ) : null}
           </section>
 
           <section className="settings-section">
-            <h3 className="section-title">Pemindaian dan tampilan</h3>
+            <h3 className="section-title">Scanning and display</h3>
             <label className="setting-row">
               <input
                 type="checkbox"
                 checked={draft.recursive}
                 onChange={(e) => setDraft({ ...draft, recursive: e.target.checked })}
               />
-              <span>Sertakan subfolder saat menambah folder</span>
+              <span>Include subfolders when adding a folder</span>
             </label>
             <label className="setting-row">
               <input
@@ -145,7 +145,7 @@ export function SettingsModal({
                 checked={draft.uppercase_hashes}
                 onChange={(e) => setDraft({ ...draft, uppercase_hashes: e.target.checked })}
               />
-              <span>Tampilkan hash dalam huruf besar</span>
+              <span>Show hashes in uppercase</span>
             </label>
             <label className="setting-row">
               <input
@@ -153,11 +153,11 @@ export function SettingsModal({
                 checked={draft.crc32_decimal}
                 onChange={(e) => setDraft({ ...draft, crc32_decimal: e.target.checked })}
               />
-              <span>Tampilkan CRC32 dalam format desimal</span>
+              <span>Show CRC32 as a decimal number</span>
             </label>
 
             <div className="setting-inline">
-              <label htmlFor="theme-select">Tema</label>
+              <label htmlFor="theme-select">Theme</label>
               <select
                 id="theme-select"
                 className="select"
@@ -166,14 +166,14 @@ export function SettingsModal({
                   setDraft({ ...draft, theme: e.target.value as ThemeMode })
                 }
               >
-                <option value="system">Ikuti sistem</option>
-                <option value="light">Terang</option>
-                <option value="dark">Gelap</option>
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
               </select>
             </div>
 
             <div className="setting-inline">
-              <label htmlFor="workers-select">File paralel</label>
+              <label htmlFor="workers-select">Concurrent files</label>
               <select
                 id="workers-select"
                 className="select"
@@ -185,16 +185,16 @@ export function SettingsModal({
                   })
                 }
               >
-                <option value={1}>1 (disarankan untuk HDD)</option>
-                <option value={2}>2 (seimbang)</option>
+                <option value={1}>1 (recommended for HDDs)</option>
+                <option value={2}>2 (balanced)</option>
                 <option value={3}>3</option>
-                <option value={4}>4 (SSD/NVMe cepat)</option>
+                <option value={4}>4 (fast SSD/NVMe)</option>
               </select>
             </div>
           </section>
 
           <section className="settings-section">
-            <h3 className="section-title">Integrasi Windows Explorer</h3>
+            <h3 className="section-title">Windows Explorer integration</h3>
             <label className="setting-row">
               <input
                 type="checkbox"
@@ -204,22 +204,22 @@ export function SettingsModal({
                 onChange={(e) => void handleContextMenuChange(e.target.checked)}
               />
               <span>
-                Tampilkan &ldquo;Hitung hash dengan rustyHash&rdquo; di menu klik kanan Explorer
+                Show &ldquo;Calculate hash with rustyHash&rdquo; in the Explorer context menu
               </span>
             </label>
             {menuBusy ? (
               <p className="muted-text" role="status" aria-busy="true">
-                Menerapkan integrasi Explorer…
+                Updating Explorer integration…
               </p>
             ) : null}
             <p className="muted-text">
-              Didaftarkan per pengguna (HKCU) tanpa hak administrator. Pada Windows 11, menu ini muncul di bawah Show more options.
+              rustyHash adds this menu for the current user (HKCU), without administrator rights. On Windows 11, it appears under Show more options.
             </p>
           </section>
 
           <section className="settings-section">
             <p className="muted-text">
-              Privasi: hashing dan ekspor berjalan lokal. HashDesk tidak memakai jaringan atau telemetri.
+              Hashing and exports run locally. rustyHash does not use network access or telemetry.
             </p>
           </section>
 
@@ -233,7 +233,7 @@ export function SettingsModal({
 
         <div className="modal-footer">
           <button type="button" className="btn" onClick={onClose}>
-            Batal
+            Cancel
           </button>
           <button
             type="submit"
@@ -241,7 +241,7 @@ export function SettingsModal({
             disabled={saving}
             aria-busy={saving}
           >
-            {saving ? "Menyimpan…" : "Simpan"}
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </form>

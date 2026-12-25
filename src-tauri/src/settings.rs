@@ -84,13 +84,13 @@ pub fn save_settings<R: Runtime>(
     let clean = settings.validated();
     let store = app
         .store(SETTINGS_STORE_FILE)
-        .map_err(|e| format!("Gagal membuka penyimpanan pengaturan: {e}"))?;
+        .map_err(|e| format!("Could not open settings storage: {e}"))?;
     let val =
-        serde_json::to_value(&clean).map_err(|e| format!("Gagal memformat pengaturan: {e}"))?;
+        serde_json::to_value(&clean).map_err(|e| format!("Could not serialize settings: {e}"))?;
     store.set(SETTINGS_KEY, val);
     store
         .save()
-        .map_err(|e| format!("Gagal menyimpan pengaturan: {e}"))?;
+        .map_err(|e| format!("Could not save settings: {e}"))?;
     Ok(clean)
 }
 

@@ -111,16 +111,18 @@ fn push_file(
 fn map_scan_error_message(err: &std::io::Error) -> &'static str {
     if let Some(raw) = err.raw_os_error() {
         match raw {
-            2 | 3 => return "File atau folder tidak ditemukan.",
-            5 => return "Akses ditolak. Periksa izin folder atau file.",
-            32 | 33 => return "Item sedang dipakai program lain.",
+            2 | 3 => return "File or folder not found.",
+            5 => return "Access denied. Check the file or folder permissions.",
+            32 | 33 => return "The item is in use by another program.",
             _ => {}
         }
     }
     match err.kind() {
-        std::io::ErrorKind::NotFound => "File atau folder tidak ditemukan.",
-        std::io::ErrorKind::PermissionDenied => "Akses ditolak. Periksa izin folder atau file.",
-        _ => "Tidak dapat mengakses item ini.",
+        std::io::ErrorKind::NotFound => "File or folder not found.",
+        std::io::ErrorKind::PermissionDenied => {
+            "Access denied. Check the file or folder permissions."
+        }
+        _ => "Could not access this item.",
     }
 }
 
@@ -186,7 +188,7 @@ pub fn scan_paths(
                         let msg = err
                             .io_error()
                             .map(map_scan_error_message)
-                            .unwrap_or("Tidak dapat membaca isi folder.");
+                            .unwrap_or("Could not read the folder contents.");
                         result.errors.push(ScanErrorItem {
                             path_display: bad_path.to_string_lossy().into_owned(),
                             name: extract_display_name(bad_path),
@@ -203,7 +205,7 @@ pub fn scan_paths(
                         let msg = err
                             .io_error()
                             .map(map_scan_error_message)
-                            .unwrap_or("Tidak dapat membaca metadata item.");
+                            .unwrap_or("Could not read item metadata.");
                         result.errors.push(ScanErrorItem {
                             path_display: bad_path.to_string_lossy().into_owned(),
                             name: extract_display_name(bad_path),

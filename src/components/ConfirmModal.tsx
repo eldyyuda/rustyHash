@@ -18,7 +18,7 @@ export function ConfirmModal({
   description,
   items,
   confirmLabel,
-  cancelLabel = "Batal",
+  cancelLabel = "Cancel",
   danger = false,
   onConfirm,
   onCancel,
@@ -49,7 +49,9 @@ export function ConfirmModal({
                 </li>
               ))}
               {items.length > 8 ? (
-                <li className="muted-text">...dan {items.length - 8} file lainnya</li>
+                <li className="muted-text">
+                  ...and {items.length - 8} more {items.length - 8 === 1 ? "file" : "files"}
+                </li>
               ) : null}
             </ul>
           ) : null}

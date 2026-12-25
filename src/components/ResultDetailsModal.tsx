@@ -54,16 +54,16 @@ export function ResultDetailsModal({
         <div className="modal-header">
           <div>
             <h2 id="result-details-title" className="modal-title">
-              Hasil terpilih
+              Selected results
             </h2>
             <p id="result-details-count" className="result-details-count">
-              {rows.length} file dipilih
+              {rows.length} {rows.length === 1 ? "file" : "files"} selected
             </p>
           </div>
           <button
             type="button"
             className="btn-icon"
-            aria-label="Tutup detail hasil"
+            aria-label="Close result details"
             onClick={onClose}
             autoFocus
           >
@@ -75,7 +75,7 @@ export function ResultDetailsModal({
           ref={listRef}
           className="result-details-list"
           role="list"
-          aria-label="Data hasil terpilih"
+          aria-label="Selected result data"
           tabIndex={0}
         >
           <div
@@ -104,28 +104,29 @@ export function ResultDetailsModal({
                     </div>
                     {identicalGroup ? (
                       <div className="result-detail-field">
-                        <dt>Grup identik</dt>
+                        <dt>Identical group</dt>
                         <dd>{identicalGroup}</dd>
                       </div>
                     ) : null}
                     {matchState !== "none" ? (
                       <div className="result-detail-field">
-                        <dt>Perbandingan</dt>
+                        <dt>Comparison</dt>
                         <dd>{matchStateLabel(matchState)}</dd>
                       </div>
                     ) : null}
                     <div className="result-detail-field">
-                      <dt>Ukuran</dt>
+                      <dt>Size</dt>
                       <dd>
-                        {formatBytes(row.size)} ({row.size.toLocaleString("id-ID")} byte)
+                        {formatBytes(row.size)} ({row.size.toLocaleString("en-US")}{" "}
+                        {row.size === 1 ? "byte" : "bytes"})
                       </dd>
                     </div>
                     <div className="result-detail-field">
-                      <dt>Waktu diubah</dt>
+                      <dt>Modified</dt>
                       <dd>{formatDateTime(row.modifiedMs)}</dd>
                     </div>
                     <div className="result-detail-field">
-                      <dt>Ekstensi</dt>
+                      <dt>Extension</dt>
                       <dd>{row.extension || "-"}</dd>
                     </div>
                     <div className="result-detail-field">
@@ -143,14 +144,14 @@ export function ResultDetailsModal({
                         <div className="result-detail-field" key={algorithm}>
                           <dt>{ALGORITHM_META[algorithm].label}</dt>
                           <dd className="result-detail-mono">
-                            {hash || "Belum tersedia"}
+                            {hash || "Not available"}
                           </dd>
                         </div>
                       );
                     })}
                     {row.durationMs !== null ? (
                       <div className="result-detail-field">
-                        <dt>Durasi hash</dt>
+                        <dt>Hash duration</dt>
                         <dd>{row.durationMs} ms</dd>
                       </div>
                     ) : null}

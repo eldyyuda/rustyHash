@@ -76,6 +76,6 @@ pub fn run() {
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {
-        tracing::error!("Gagal menjalankan rustyHash: {err}");
+        tracing::error!("Failed to start rustyHash: {err}");
     }
 }

@@ -21,37 +21,37 @@ export const ALGORITHM_META: Record<Algorithm, AlgorithmMeta> = {
     label: "SHA-256",
     hexLength: 64,
     weak: false,
-    note: "Direkomendasikan untuk verifikasi integritas.",
+    note: "Recommended for integrity checks.",
   },
   sha384: {
     label: "SHA-384",
     hexLength: 96,
     weak: false,
-    note: "Kuat, standar keluarga SHA-2.",
+    note: "Strong SHA-2 family standard.",
   },
   sha512: {
     label: "SHA-512",
     hexLength: 128,
     weak: false,
-    note: "Kuat, cepat pada CPU 64-bit.",
+    note: "Strong and fast on 64-bit CPUs.",
   },
   sha1: {
     label: "SHA-1",
     hexLength: 40,
     weak: true,
-    note: "Tidak aman terhadap tabrakan; hanya untuk kompatibilitas.",
+    note: "Vulnerable to collisions. Use for compatibility only.",
   },
   md5: {
     label: "MD5",
     hexLength: 32,
     weak: true,
-    note: "Tidak aman untuk keamanan; hanya untuk kompatibilitas.",
+    note: "Not secure. Use for compatibility only.",
   },
   crc32: {
     label: "CRC32",
     hexLength: 8,
     weak: true,
-    note: "Bukan hash kriptografis; hanya deteksi kerusakan tidak sengaja.",
+    note: "Not a cryptographic hash. Use only to detect accidental corruption.",
   },
 };
 
@@ -92,7 +92,7 @@ export function detectHashInput(raw: string): DetectedHash {
       normalized: cleaned,
       algorithm: null,
       valid: false,
-      reason: "Hanya karakter heksadesimal (0–9, a–f) yang diizinkan.",
+      reason: "Only hexadecimal characters (0-9, a-f) are allowed.",
     };
   }
 
@@ -103,7 +103,7 @@ export function detectHashInput(raw: string): DetectedHash {
       normalized: cleaned,
       algorithm: null,
       valid: false,
-      reason: `Panjang ${cleaned.length} karakter tidak dikenali (8, 32, 40, 64, 96, atau 128).`,
+      reason: `Hash length not recognized: ${cleaned.length} characters. Expected 8, 32, 40, 64, 96, or 128.`,
     };
   }
 
@@ -234,7 +234,7 @@ export function formatDateTime(epochMs: number | null): string {
   if (epochMs === null || !Number.isFinite(epochMs)) return "-";
   const d = new Date(epochMs);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("id-ID", {
+  return d.toLocaleString("en-US", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -247,11 +247,11 @@ export function formatDateTime(epochMs: number | null): string {
 export function statusLabel(row: FileRow): string {
   switch (row.status) {
     case "queued":
-      return "Antre";
+      return "Queued";
     case "hashing":
-      return "Memproses";
+      return "Hashing";
     case "done":
-      return "Selesai";
+      return "Done";
     case "error":
       return "Error";
   }
@@ -260,9 +260,9 @@ export function statusLabel(row: FileRow): string {
 export function matchStateLabel(state: MatchState): string {
   switch (state) {
     case "match":
-      return "Cocok";
+      return "Match";
     case "mismatch":
-      return "Tidak cocok";
+      return "Mismatch";
     case "none":
       return "";
   }

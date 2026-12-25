@@ -17,7 +17,7 @@ export function formatCommandError(err: unknown): string {
   }
   if (err instanceof Error) return err.message;
   if (typeof err === "string") return err;
-  return "Terjadi kesalahan yang tidak diketahui.";
+  return "An unknown error occurred.";
 }
 
 export async function startHash(

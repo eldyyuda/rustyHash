@@ -103,19 +103,19 @@ type LoadingAction =
   | "explorerMenu";
 
 const LOADING_ACTION_LABELS: { action: LoadingAction; label: string }[] = [
-  { action: "addFiles", label: "Menyiapkan file…" },
-  { action: "addFolder", label: "Menyiapkan folder…" },
-  { action: "startHash", label: "Memulai hashing…" },
-  { action: "stop", label: "Menghentikan proses…" },
-  { action: "clear", label: "Membersihkan daftar…" },
-  { action: "remove", label: "Menghapus baris dari daftar…" },
-  { action: "copy", label: "Menyalin ke clipboard…" },
-  { action: "export", label: "Mengekspor hasil…" },
-  { action: "paste", label: "Membaca clipboard…" },
-  { action: "reveal", label: "Membuka lokasi file…" },
-  { action: "trash", label: "Memindahkan file ke Recycle Bin…" },
-  { action: "saveSettings", label: "Menyimpan pengaturan…" },
-  { action: "explorerMenu", label: "Memperbarui menu Explorer…" },
+  { action: "addFiles", label: "Adding files…" },
+  { action: "addFolder", label: "Adding folder…" },
+  { action: "startHash", label: "Starting hashing…" },
+  { action: "stop", label: "Stopping…" },
+  { action: "clear", label: "Clearing list…" },
+  { action: "remove", label: "Removing rows…" },
+  { action: "copy", label: "Copying to clipboard…" },
+  { action: "export", label: "Exporting results…" },
+  { action: "paste", label: "Reading clipboard…" },
+  { action: "reveal", label: "Opening file location…" },
+  { action: "trash", label: "Moving files to the Recycle Bin…" },
+  { action: "saveSettings", label: "Saving settings…" },
+  { action: "explorerMenu", label: "Updating Explorer menu…" },
 ];
 
 function handleMenuKeyNavigation(
@@ -415,15 +415,15 @@ export default function App() {
           speedSampleRef.current = { ts: 0, bytes: 0 };
 
           if (ev.cancelled) {
-            showToast("Proses dihentikan.", "info");
+            showToast("Process stopped.", "info");
           } else if (ev.truncated) {
             showToast(
-              `Batas 50.000 file tercapai. ${ev.done_files} selesai, ${ev.failed_files} gagal.`,
+              `The 50,000-file limit was reached. ${ev.done_files.toLocaleString("en-US")} completed, ${ev.failed_files.toLocaleString("en-US")} failed.`,
               "error",
             );
           } else if (ev.skipped_duplicates > 0) {
             showToast(
-              `Selesai: ${ev.done_files} file (${ev.skipped_duplicates} duplikat dilewati).`,
+              `Completed ${ev.done_files.toLocaleString("en-US")} ${ev.done_files === 1 ? "file" : "files"}. Skipped ${ev.skipped_duplicates.toLocaleString("en-US")} ${ev.skipped_duplicates === 1 ? "duplicate" : "duplicates"}.`,
               "ok",
             );
           }
@@ -603,7 +603,7 @@ export default function App() {
         const picked = await open({
           multiple: true,
           directory: false,
-          title: "Pilih file untuk dihitung hash-nya",
+          title: "Select files to calculate hashes",
         });
         if (!picked) return;
         const paths = Array.isArray(picked) ? picked : [picked];
@@ -621,7 +621,7 @@ export default function App() {
         const picked = await open({
           multiple: false,
           directory: true,
-          title: "Pilih folder untuk dihitung hash-nya",
+          title: "Select a folder to calculate hashes",
         });
         if (!picked || Array.isArray(picked)) return;
         await enqueuePaths([picked]);
@@ -674,7 +674,10 @@ export default function App() {
         }
         removeRowsFromState((row) => selectedIdsRef.current.has(row.rowId));
         setSelectedIds(new Set());
-        showToast(`${ids.length} baris dihapus dari daftar (file di disk tetap aman).`, "info");
+        showToast(
+          `Removed ${ids.length} ${ids.length === 1 ? "row" : "rows"} from the list. Files on disk were not changed.`,
+          "info",
+        );
       } catch (err) {
         showToast(formatCommandError(err), "error");
       }
@@ -693,7 +696,7 @@ export default function App() {
             : rowsRef.current);
 
         if (source.length === 0) {
-          showToast("Tidak ada baris untuk disalin.", "info");
+          showToast("No rows to copy.", "info");
           return;
         }
 
@@ -708,13 +711,16 @@ export default function App() {
         );
 
         if (!text) {
-          showToast("Nilai hash belum tersedia untuk baris yang dipilih.", "info");
+          showToast("Hash values are not available for the selected rows.", "info");
           return;
         }
 
         try {
           await writeText(text);
-          showToast(`Disalin (${source.length} baris).`, "ok");
+          showToast(
+            `Copied ${source.length} ${source.length === 1 ? "row" : "rows"} to the clipboard.`,
+            "ok",
+          );
         } catch (err) {
           showToast(formatCommandError(err), "error");
         }
@@ -733,13 +739,13 @@ export default function App() {
           : rowsRef.current;
 
       if (sourceRows.length === 0) {
-        showToast("Tidak ada data untuk diekspor.", "info");
+        showToast("No data to export.", "info");
         return;
       }
 
       const extLabel: Record<ExportFormat, string> = {
         csv: "CSV",
-        txt: "Teks",
+        txt: "Text",
         html: "HTML",
         json: "JSON",
         xml: "XML",
@@ -748,8 +754,8 @@ export default function App() {
       await withLoadingAction("export", async () => {
         try {
           const destination = await save({
-            title: `Ekspor hasil sebagai ${extLabel[format]}`,
-            defaultPath: `rustyHash-laporan.${format}`,
+            title: `Export results as ${extLabel[format]}`,
+            defaultPath: `rustyHash-report.${format}`,
             filters: [{ name: extLabel[format], extensions: [format] }],
           });
           if (!destination) return;
@@ -773,7 +779,10 @@ export default function App() {
             uppercase_hashes: settingsRef.current.uppercase_hashes,
             crc32_decimal: settingsRef.current.crc32_decimal,
           });
-          showToast(`${count} file berhasil diekspor ke ${format.toUpperCase()}.`, "ok");
+          showToast(
+            `Exported ${count.toLocaleString("en-US")} ${count === 1 ? "file" : "files"} to ${format.toUpperCase()}.`,
+            "ok",
+          );
         } catch (err) {
           showToast(formatCommandError(err), "error");
         }
@@ -788,7 +797,7 @@ export default function App() {
       try {
         const clip = await readText();
         if (!clip || !clip.trim()) {
-          showToast("Clipboard kosong.", "info");
+          showToast("Clipboard is empty.", "info");
           return;
         }
         setCompareInput(clip.trim());
@@ -817,7 +826,7 @@ export default function App() {
       await withLoadingAction("saveSettings", async () => {
         const saved = await saveSettings(next);
         setSettings(saved);
-        showToast("Pengaturan disimpan.", "ok");
+        showToast("Settings saved.", "ok");
       });
     },
     [showToast, withLoadingAction],
@@ -860,11 +869,14 @@ export default function App() {
 
         if (failed.length > 0) {
           showToast(
-            `${removedIds.size} dipindahkan, ${failed.length} gagal: ${failed[0].message ?? ""}`,
+            `Moved ${removedIds.size} ${removedIds.size === 1 ? "file" : "files"}. Failed to move ${failed.length} ${failed.length === 1 ? "file" : "files"}: ${failed[0].message ?? ""}`,
             "error",
           );
         } else {
-          showToast(`${removedIds.size} file dipindahkan ke Recycle Bin.`, "ok");
+          showToast(
+            `Moved ${removedIds.size} ${removedIds.size === 1 ? "file" : "files"} to the Recycle Bin.`,
+            "ok",
+          );
         }
       } catch (err) {
         showToast(formatCommandError(err), "error");
@@ -951,7 +963,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="toolbar" role="toolbar" aria-label="Aksi utama">
+      <header className="toolbar" role="toolbar" aria-label="Main actions">
         <div className="toolbar-group">
           <h1 className="brand-mark">
             <span className="brand-hash" aria-hidden="true">#</span>
@@ -964,10 +976,10 @@ export default function App() {
             onClick={() => void handleAddFiles()}
             disabled={isAddingFiles}
             aria-busy={isAddingFiles}
-            title="Tambah file (Ctrl+O)"
+            title="Add files (Ctrl+O)"
           >
             <IconFilePlus />
-            <span>{isAddingFiles ? "Menyiapkan file…" : "Tambah File"}</span>
+            <span>{isAddingFiles ? "Adding files…" : "Add files"}</span>
           </button>
           <button
             type="button"
@@ -975,10 +987,10 @@ export default function App() {
             onClick={() => void handleAddFolder()}
             disabled={isAddingFolder}
             aria-busy={isAddingFolder}
-            title="Tambah folder"
+            title="Add folder"
           >
             <IconFolderPlus />
-            <span>{isAddingFolder ? "Menyiapkan folder…" : "Tambah Folder"}</span>
+            <span>{isAddingFolder ? "Adding folder…" : "Add folder"}</span>
           </button>
           <div className="toolbar-sep" aria-hidden="true" />
           <button
@@ -987,10 +999,10 @@ export default function App() {
             onClick={() => void handleStop()}
             disabled={!isRunning || isStopping}
             aria-busy={isStopping}
-            title="Hentikan proses (Esc)"
+            title="Stop processing (Esc)"
           >
             <IconStop />
-            <span>{isStopping ? "Menghentikan…" : "Stop"}</span>
+            <span>{isStopping ? "Stopping…" : "Stop"}</span>
           </button>
           <button
             type="button"
@@ -998,10 +1010,10 @@ export default function App() {
             onClick={() => void handleClear()}
             disabled={(rows.length === 0 && !isRunning) || isClearing}
             aria-busy={isClearing}
-            title="Bersihkan daftar"
+            title="Clear list"
           >
             <IconTrash />
-            <span>{isClearing ? "Membersihkan…" : "Bersihkan"}</span>
+            <span>{isClearing ? "Clearing…" : "Clear list"}</span>
           </button>
         </div>
 
@@ -1019,9 +1031,9 @@ export default function App() {
                 setContextMenu(null);
                 setOpenMenu(openMenu === "actions" ? null : "actions");
               }}
-              title="Aksi untuk baris terpilih"
+              title="Actions for selected rows"
             >
-              <span>Aksi baris</span>
+              <span>Row actions</span>
             </button>
             {openMenu === "actions" ? (
               <div
@@ -1037,7 +1049,7 @@ export default function App() {
                   role="menuitem"
                   onClick={() => handleOpenResultDetails(menuTriggerRef.current ?? undefined)}
                 >
-                  <span>Lihat detail hasil</span>
+                  <span>View result details</span>
                 </button>
                 <button
                   type="button"
@@ -1057,7 +1069,7 @@ export default function App() {
                   }}
                 >
                   <IconFolderOpen size={12} />
-                  <span>{isRevealing ? "Membuka lokasi…" : "Buka lokasi folder"}</span>
+                  <span>{isRevealing ? "Opening location…" : "Open file location"}</span>
                 </button>
                 <div className="menu-sep" />
                 <button
@@ -1072,7 +1084,7 @@ export default function App() {
                   }}
                 >
                   <IconX size={12} />
-                  <span>{isRemoving ? "Menghapus…" : "Hapus dari daftar"}</span>
+                  <span>{isRemoving ? "Removing…" : "Remove from list"}</span>
                 </button>
                 <button
                   type="button"
@@ -1087,7 +1099,7 @@ export default function App() {
                 >
                   <IconTrash size={12} />
                   <span>
-                    {isTrashing ? "Memindahkan…" : "Pindahkan ke Recycle Bin..."}
+                    {isTrashing ? "Moving…" : "Move to Recycle Bin..."}
                   </span>
                 </button>
               </div>
@@ -1108,10 +1120,10 @@ export default function App() {
                 setContextMenu(null);
                 setOpenMenu(openMenu === "copy" ? null : "copy");
               }}
-              title="Salin hasil (Ctrl+C)"
+              title="Copy results (Ctrl+C)"
             >
               <IconCopy />
-              <span>{isCopying ? "Menyalin…" : "Salin"}</span>
+              <span>{isCopying ? "Copying…" : "Copy"}</span>
             </button>
             {openMenu === "copy" ? (
               <div
@@ -1130,7 +1142,7 @@ export default function App() {
                     void handleCopy("full_row");
                   }}
                 >
-                  Salin seluruh baris (TSV)
+                  Copy full rows (TSV)
                 </button>
                 <button
                   type="button"
@@ -1141,7 +1153,7 @@ export default function App() {
                     void handleCopy("path");
                   }}
                 >
-                  Salin path file
+                  Copy file paths
                 </button>
                 <div className="menu-sep" />
                 {settings.algorithms.map((alg) => (
@@ -1155,7 +1167,7 @@ export default function App() {
                       void handleCopy(alg);
                     }}
                   >
-                    Salin {ALGORITHM_META[alg].label}
+                    Copy {ALGORITHM_META[alg].label}
                   </button>
                 ))}
               </div>
@@ -1176,10 +1188,10 @@ export default function App() {
                 setContextMenu(null);
                 setOpenMenu(openMenu === "export" ? null : "export");
               }}
-              title="Ekspor baris terpilih, atau semua baris jika tidak ada pilihan (Ctrl+S)"
+              title="Export selected rows, or all rows when nothing is selected (Ctrl+S)"
             >
               <IconExport />
-              <span>{isExporting ? "Mengekspor…" : "Ekspor"}</span>
+              <span>{isExporting ? "Exporting…" : "Export"}</span>
             </button>
             {openMenu === "export" ? (
               <div
@@ -1191,11 +1203,11 @@ export default function App() {
               >
                 {(
                   [
-                    ["csv", "Ekspor CSV (.csv)"],
-                    ["txt", "Ekspor Teks (.txt)"],
-                    ["html", "Ekspor HTML (.html)"],
-                    ["json", "Ekspor JSON (.json)"],
-                    ["xml", "Ekspor XML (.xml)"],
+                    ["csv", "Export CSV (.csv)"],
+                    ["txt", "Export text (.txt)"],
+                    ["html", "Export HTML (.html)"],
+                    ["json", "Export JSON (.json)"],
+                    ["xml", "Export XML (.xml)"],
                   ] as const
                 ).map(([fmt, label]) => (
                   <button
@@ -1220,23 +1232,23 @@ export default function App() {
             type="button"
             className="btn"
             onClick={() => setShowSettings(true)}
-            title="Pengaturan"
+            title="Settings"
           >
             <IconSettings />
-            <span>Pengaturan</span>
+            <span>Settings</span>
           </button>
         </div>
       </header>
 
-      <section className="compare-bar" aria-label="Bandingkan hash">
+      <section className="compare-bar" aria-label="Compare hash">
         <label htmlFor="compare-hash-input" className="compare-label">
-          Bandingkan hash
+          Compare hash
         </label>
         <input
           id="compare-hash-input"
           type="text"
           className="compare-input"
-          placeholder="Tempel hash CRC32, MD5, SHA-1, SHA-256, SHA-384, atau SHA-512"
+          placeholder="Paste a CRC32, MD5, SHA-1, SHA-256, SHA-384, or SHA-512 hash"
           value={compareInput}
           onChange={(e) => setCompareInput(e.target.value)}
           spellCheck={false}
@@ -1248,17 +1260,17 @@ export default function App() {
           onClick={() => void handlePasteClipboardCompare()}
           disabled={isPasting}
           aria-busy={isPasting}
-          title="Ambil hash dari clipboard"
+          title="Read hash from clipboard"
         >
           <IconClipboard />
-          <span>{isPasting ? "Membaca clipboard…" : "Tempel dari clipboard"}</span>
+          <span>{isPasting ? "Reading clipboard…" : "Paste from clipboard"}</span>
         </button>
         {compareInput ? (
           <button
             type="button"
             className="btn-icon"
             onClick={() => setCompareInput("")}
-            aria-label="Hapus input pembanding"
+            aria-label="Clear comparison input"
           >
             <IconX />
           </button>
@@ -1270,8 +1282,8 @@ export default function App() {
               <span>
                 {ALGORITHM_META[detectedHash.algorithm].label}:{" "}
                 {stats.matchCount > 0
-                  ? `${stats.matchCount} cocok`
-                  : "belum ada yang cocok"}
+                  ? `${stats.matchCount.toLocaleString("en-US")} ${stats.matchCount === 1 ? "match" : "matches"}`
+                  : "No matches yet"}
               </span>
             </span>
           ) : (
@@ -1287,16 +1299,16 @@ export default function App() {
         {rows.length === 0 ? (
           isRunning ? (
             <div className="empty-state" role="status" aria-live="polite">
-              <h2 className="empty-title">Memindai file dan folder...</h2>
+              <h2 className="empty-title">Scanning files and folders...</h2>
               <p className="empty-subtitle">
-                Menunggu daftar file sebelum hashing dimulai. Tekan Esc atau Stop untuk membatalkan.
+                Waiting for files to be listed before hashing starts. Press Esc or Stop to cancel.
               </p>
             </div>
           ) : (
             <div className="empty-state">
-              <h2 className="empty-title">Seret file ke sini</h2>
+              <h2 className="empty-title">Drop files here</h2>
               <p className="empty-subtitle">
-                Semua hash dihitung lokal di komputer Anda tanpa mengunggah file.
+                Hashes are calculated on this computer. Files are never uploaded.
               </p>
               <div className="empty-actions">
                 <button
@@ -1305,7 +1317,7 @@ export default function App() {
                   onClick={() => void handleAddFiles()}
                 >
                   <IconFilePlus />
-                  <span>Tambah File</span>
+                  <span>Add files</span>
                 </button>
                 <button
                   type="button"
@@ -1313,11 +1325,11 @@ export default function App() {
                   onClick={() => void handleAddFolder()}
                 >
                   <IconFolderPlus />
-                  <span>Tambah Folder</span>
+                  <span>Add folder</span>
                 </button>
               </div>
               <p className="shortcut-hint">
-                Pintasan: Ctrl+O tambah file, Ctrl+C salin, Ctrl+S ekspor CSV, Delete hapus dari daftar, Esc hentikan.
+                Shortcuts: Ctrl+O add files, Ctrl+C copy, Ctrl+S export CSV, Delete remove from list, Esc stop.
               </p>
             </div>
           )
@@ -1351,7 +1363,7 @@ export default function App() {
 
         {isDragging ? (
           <div className="drop-overlay" aria-live="polite">
-            Lepaskan file atau folder untuk menghitung hash
+            Drop files or folders to calculate hashes
           </div>
         ) : null}
       </main>
@@ -1363,20 +1375,20 @@ export default function App() {
               {activeLoadingLabels.join(" · ")}
             </span>
           ) : null}
-          <span>{stats.totalFiles} file</span>
+          <span>{stats.totalFiles.toLocaleString("en-US")} {stats.totalFiles === 1 ? "file" : "files"}</span>
           <span>{formatBytes(stats.totalBytes)}</span>
-          {selectedIds.size > 0 ? <span>{selectedIds.size} dipilih</span> : null}
-          {stats.groupCount > 0 ? <span>{stats.groupCount} grup identik</span> : null}
+          {selectedIds.size > 0 ? <span>{selectedIds.size.toLocaleString("en-US")} selected</span> : null}
+          {stats.groupCount > 0 ? <span>{stats.groupCount.toLocaleString("en-US")} identical groups</span> : null}
           {stats.errorCount > 0 ? (
-            <span className="danger-text">{stats.errorCount} error</span>
+            <span className="danger-text">{stats.errorCount.toLocaleString("en-US")} {stats.errorCount === 1 ? "error" : "errors"}</span>
           ) : null}
           {activeWeak ? (
             <span
               className="weak-badge"
-              title="MD5, SHA-1, dan CRC32 tidak aman untuk menjamin keaslian file."
+              title="MD5, SHA-1, and CRC32 are not secure for verifying file authenticity."
             >
               <IconWarn size={12} />
-              <span>Algoritma non-aman aktif (kompatibilitas)</span>
+              <span>Weak algorithms enabled (compatibility only)</span>
             </span>
           ) : null}
         </div>
@@ -1395,10 +1407,10 @@ export default function App() {
             </>
           ) : rows.length > 0 ? (
             <span>
-              {stats.doneCount}/{stats.totalFiles} selesai
+              {stats.doneCount.toLocaleString("en-US")}/{stats.totalFiles.toLocaleString("en-US")} complete
             </span>
           ) : (
-            <span>Siap</span>
+            <span>Ready</span>
           )}
         </div>
       </footer>
@@ -1420,7 +1432,7 @@ export default function App() {
             role="menuitem"
             onClick={() => handleOpenResultDetails()}
           >
-            <span>Lihat detail hasil</span>
+            <span>View result details</span>
           </button>
           <div className="menu-sep" />
           {settings.algorithms.map((alg) => (
@@ -1437,7 +1449,7 @@ export default function App() {
               }}
             >
               <IconCopy size={12} />
-              <span>Salin {ALGORITHM_META[alg].label}</span>
+              <span>Copy {ALGORITHM_META[alg].label}</span>
             </button>
           ))}
           <button
@@ -1452,7 +1464,7 @@ export default function App() {
             }}
           >
             <IconCopy size={12} />
-            <span>Salin path</span>
+            <span>Copy path</span>
           </button>
           <button
             type="button"
@@ -1466,7 +1478,7 @@ export default function App() {
             }}
           >
             <IconCopy size={12} />
-            <span>Salin seluruh baris</span>
+            <span>Copy full rows</span>
           </button>
           <div className="menu-sep" />
           <button
@@ -1482,7 +1494,7 @@ export default function App() {
             }}
           >
             <IconFolderOpen size={12} />
-            <span>{isRevealing ? "Membuka lokasi…" : "Buka lokasi folder"}</span>
+            <span>{isRevealing ? "Opening location…" : "Open file location"}</span>
           </button>
           <div className="menu-sep" />
           <button
@@ -1497,7 +1509,7 @@ export default function App() {
             }}
           >
             <IconX size={12} />
-            <span>{isRemoving ? "Menghapus…" : "Hapus dari daftar (Delete)"}</span>
+            <span>{isRemoving ? "Removing…" : "Remove from list (Delete)"}</span>
           </button>
           <button
             type="button"
@@ -1513,7 +1525,7 @@ export default function App() {
             }}
           >
             <IconTrash size={12} />
-            <span>{isTrashing ? "Memindahkan…" : "Pindahkan ke Recycle Bin..."}</span>
+            <span>{isTrashing ? "Moving…" : "Move to Recycle Bin..."}</span>
           </button>
         </div>
       ) : null}
@@ -1541,10 +1553,10 @@ export default function App() {
 
       {trashConfirmRows ? (
         <ConfirmModal
-          title="Pindahkan ke Recycle Bin?"
-          description={`Sebanyak ${trashConfirmRows.length} file akan dipindahkan ke Recycle Bin Windows. Anda masih bisa memulihkannya dari Recycle Bin.`}
+          title="Move files to the Recycle Bin?"
+          description={`${trashConfirmRows.length.toLocaleString("en-US")} ${trashConfirmRows.length === 1 ? "file will" : "files will"} be moved to the Windows Recycle Bin. You can restore them from the Recycle Bin.`}
           items={trashConfirmRows.map((r) => r.path)}
-          confirmLabel="Pindahkan ke Recycle Bin"
+          confirmLabel="Move to Recycle Bin"
           danger
           onConfirm={() => void handleConfirmTrash()}
           onCancel={() => setTrashConfirmRows(null)}

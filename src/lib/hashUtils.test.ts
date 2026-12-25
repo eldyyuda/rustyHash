@@ -8,7 +8,9 @@ import {
   formatBytes,
   formatHashDisplay,
   hasWeakAlgorithm,
+  matchStateLabel,
   middleTruncate,
+  statusLabel,
 } from "./hashUtils";
 
 function makeRow(overrides: Partial<FileRow>): FileRow {
@@ -54,8 +56,28 @@ describe("detectHashInput", () => {
   it("menolak string kosong, non-hex, dan panjang tidak dikenal", () => {
     expect(detectHashInput("")).toMatchObject({ valid: false, algorithm: null });
     expect(detectHashInput("   \n\t  ")).toMatchObject({ valid: false, algorithm: null });
-    expect(detectHashInput("zzzzzzzz")).toMatchObject({ valid: false, algorithm: null });
-    expect(detectHashInput("abcd1234abcd")).toMatchObject({ valid: false, algorithm: null });
+    expect(detectHashInput("zzzzzzzz")).toMatchObject({
+      valid: false,
+      algorithm: null,
+      reason: "Only hexadecimal characters (0-9, a-f) are allowed.",
+    });
+    expect(detectHashInput("abcd1234abcd")).toMatchObject({
+      valid: false,
+      algorithm: null,
+      reason:
+        "Hash length not recognized: 12 characters. Expected 8, 32, 40, 64, 96, or 128.",
+    });
+  });
+});
+
+describe("English labels", () => {
+  it("uses English for row and comparison statuses", () => {
+    expect(statusLabel(makeRow({ status: "queued" }))).toBe("Queued");
+    expect(statusLabel(makeRow({ status: "hashing" }))).toBe("Hashing");
+    expect(statusLabel(makeRow({ status: "done" }))).toBe("Done");
+    expect(statusLabel(makeRow({ status: "error" }))).toBe("Error");
+    expect(matchStateLabel("match")).toBe("Match");
+    expect(matchStateLabel("mismatch")).toBe("Mismatch");
   });
 });
 

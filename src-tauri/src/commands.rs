@@ -223,20 +223,23 @@ pub fn start_hash(
     if paths.is_empty() {
         return Err(CommandError::new(
             "invalid_input",
-            "Pilih minimal satu file atau folder.",
+            "Select at least one file or folder.",
         ));
     }
     if paths.len() > MAX_INPUT_PATHS {
         return Err(CommandError::new(
             "too_many_paths",
-            format!("Jumlah item melebihi batas {MAX_INPUT_PATHS} per proses."),
+            format!("Too many items. The limit is {MAX_INPUT_PATHS} per operation."),
         ));
     }
 
     let mut clean_paths: Vec<PathBuf> = Vec::with_capacity(paths.len());
     for p in paths {
         if !is_valid_path_input(&p) {
-            return Err(CommandError::new("invalid_path", "Path input tidak valid."));
+            return Err(CommandError::new(
+                "invalid_path",
+                "The input path is invalid.",
+            ));
         }
         clean_paths.push(PathBuf::from(p));
     }
@@ -249,7 +252,7 @@ pub fn start_hash(
     if clean_algs.is_empty() {
         return Err(CommandError::new(
             "invalid_algorithm",
-            "Aktifkan minimal satu algoritma hash.",
+            "Enable at least one hash algorithm.",
         ));
     }
 
@@ -467,7 +470,7 @@ pub fn remove_rows(
     if row_ids.len() > MAX_ROW_IDS {
         return Err(CommandError::new(
             "too_many_rows",
-            "Terlalu banyak baris dipilih sekaligus.",
+            "Too many rows selected at once.",
         ));
     }
 
@@ -497,7 +500,7 @@ pub fn export_results(
     if !is_valid_path_input(&destination) {
         return Err(CommandError::new(
             "invalid_destination",
-            "Tujuan file ekspor tidak valid.",
+            "The export destination is invalid.",
         ));
     }
 
@@ -530,7 +533,7 @@ pub fn trash_files(
     if row_ids.len() > MAX_ROW_IDS {
         return Err(CommandError::new(
             "too_many_rows",
-            "Terlalu banyak file dipilih sekaligus.",
+            "Too many files selected at once.",
         ));
     }
 
@@ -559,7 +562,7 @@ pub fn trash_files(
             results.push(TrashResult {
                 row_id,
                 ok: false,
-                message: Some("File tidak ditemukan dalam daftar aktif.".to_string()),
+                message: Some("The file is not in the active list.".to_string()),
             });
             continue;
         };
@@ -578,7 +581,7 @@ pub fn trash_files(
                     row_id,
                     ok: false,
                     message: Some(format!(
-                        "Gagal memindahkan ke Recycle Bin: {err}. Pastikan file tidak sedang dipakai."
+                        "Could not move the file to the Recycle Bin: {err}. Make sure it is not in use."
                     )),
                 });
             }
@@ -612,11 +615,11 @@ pub fn reveal_in_explorer(
         let rows = state.rows.lock().unwrap_or_else(|e| e.into_inner());
         rows.get(&row_id).map(|e| e.path.clone())
     }
-    .ok_or_else(|| CommandError::new("not_found", "File tidak ditemukan dalam daftar aktif."))?;
+    .ok_or_else(|| CommandError::new("not_found", "The file is not in the active list."))?;
 
     app.opener()
         .reveal_item_in_dir(&path)
-        .map_err(|e| CommandError::new("open_failed", format!("Gagal membuka folder: {e}")))
+        .map_err(|e| CommandError::new("open_failed", format!("Could not open the folder: {e}")))
 }
 
 #[tauri::command]
