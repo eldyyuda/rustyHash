@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use rustyHash_lib::hasher::{hash_file, Algorithm};
-use rustyHash_lib::scanner::scan_paths;
 use rayon::prelude::*;
 use rayon::ThreadPoolBuilder;
+use rustyHash_lib::hasher::{hash_file, Algorithm};
+use rustyHash_lib::scanner::scan_paths;
 
 struct TempBenchDir(PathBuf);
 
