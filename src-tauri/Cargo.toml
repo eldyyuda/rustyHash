@@ -1,0 +1,44 @@
+[package]
+name = "hashdesk"
+version = "0.1.0"
+description = "Aplikasi desktop Windows untuk menghitung, membandingkan, dan mengekspor hash file secara lokal."
+authors = ["HashDesk Contributors"]
+edition = "2021"
+
+[lib]
+name = "hashdesk_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-store = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+md-5 = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+crc32fast = "1"
+walkdir = "2"
+rayon = "1"
+csv = "1"
+quick-xml = "0.37"
+thiserror = "2"
+tracing = "0.1"
+trash = "5"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
