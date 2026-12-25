@@ -655,6 +655,11 @@ input[type="radio"],
   flex-wrap: wrap;
 }
 
+.action-loading {
+  color: var(--text);
+  font-weight: 500;
+}
+
 .status-progress {
   display: flex;
   align-items: center;

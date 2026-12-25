@@ -38,7 +38,6 @@ import {
   exportResults,
   formatCommandError,
   getSettings,
-  openVirusTotal,
   removeRows,
   revealInExplorer,
   saveSettings,
@@ -55,7 +54,6 @@ import {
   IconClipboard,
   IconCopy,
   IconExport,
-  IconExternal,
   IconFilePlus,
   IconFolderOpen,
   IconFolderPlus,
@@ -88,6 +86,37 @@ interface ToastState {
 }
 
 type OpenMenu = "copy" | "export" | "actions" | null;
+
+type LoadingAction =
+  | "addFiles"
+  | "addFolder"
+  | "startHash"
+  | "stop"
+  | "clear"
+  | "remove"
+  | "copy"
+  | "export"
+  | "paste"
+  | "reveal"
+  | "trash"
+  | "saveSettings"
+  | "explorerMenu";
+
+const LOADING_ACTION_LABELS: { action: LoadingAction; label: string }[] = [
+  { action: "addFiles", label: "Menyiapkan file…" },
+  { action: "addFolder", label: "Menyiapkan folder…" },
+  { action: "startHash", label: "Memulai hashing…" },
+  { action: "stop", label: "Menghentikan proses…" },
+  { action: "clear", label: "Membersihkan daftar…" },
+  { action: "remove", label: "Menghapus baris dari daftar…" },
+  { action: "copy", label: "Menyalin ke clipboard…" },
+  { action: "export", label: "Mengekspor hasil…" },
+  { action: "paste", label: "Membaca clipboard…" },
+  { action: "reveal", label: "Membuka lokasi file…" },
+  { action: "trash", label: "Memindahkan file ke Recycle Bin…" },
+  { action: "saveSettings", label: "Menyimpan pengaturan…" },
+  { action: "explorerMenu", label: "Memperbarui menu Explorer…" },
+];
 
 function handleMenuKeyNavigation(
   e: React.KeyboardEvent<HTMLDivElement>,
@@ -136,9 +165,11 @@ export default function App() {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [trashConfirmRows, setTrashConfirmRows] = useState<FileRow[] | null>(null);
-  const [vtConfirmRow, setVtConfirmRow] = useState<FileRow | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [speedBps, setSpeedBps] = useState(0);
+  const [loadingActions, setLoadingActions] = useState<
+    Partial<Record<LoadingAction, number>>
+  >({});
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -156,6 +187,31 @@ export default function App() {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const detailReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  const withLoadingAction = useCallback(
+    async <T,>(action: LoadingAction, operation: () => Promise<T>): Promise<T> => {
+      setLoadingActions((prev) => ({
+        ...prev,
+        [action]: (prev[action] ?? 0) + 1,
+      }));
+      try {
+        return await operation();
+      } finally {
+        setLoadingActions((prev) => {
+          const next = { ...prev };
+          const remaining = (next[action] ?? 0) - 1;
+          if (remaining > 0) {
+            next[action] = remaining;
+          } else {
+            delete next[action];
+          }
+          return next;
+        });
+      }
+    },
+    [],
+  );
 
   const removeRowsFromState = useCallback((shouldRemove: (row: FileRow) => boolean) => {
     const current = rowsRef.current;
@@ -382,18 +438,21 @@ export default function App() {
       if (paths.length === 0) return;
       const cfg = settingsRef.current;
       try {
-        const jobId = await startHash(
-          paths,
-          cfg.algorithms,
-          cfg.recursive,
-          handleBatch,
+        const jobId = await withLoadingAction(
+          "startHash",
+          () => startHash(
+            paths,
+            cfg.algorithms,
+            cfg.recursive,
+            handleBatch,
+          ),
         );
         setActiveJobIds((prev) => [...prev, jobId]);
       } catch (err) {
         showToast(formatCommandError(err), "error");
       }
     },
-    [handleBatch, showToast],
+    [handleBatch, showToast, withLoadingAction],
   );
 
   // Debounce penggabungan argumen peluncuran massal dari Windows Explorer.
@@ -428,7 +487,7 @@ export default function App() {
 
       scheduleDrain();
 
-      unlistenIncoming = await listen("hashdesk://incoming-paths", () => {
+      unlistenIncoming = await listen("rustyHash://incoming-paths", () => {
         scheduleDrain();
       });
 
@@ -519,119 +578,154 @@ export default function App() {
 
   const handleCloseResultDetails = useCallback(() => {
     setShowResultDetails(false);
-    requestAnimationFrame(() => menuTriggerRef.current?.focus());
+    requestAnimationFrame(() => {
+      const target = detailReturnFocusRef.current;
+      detailReturnFocusRef.current = null;
+      if (target?.isConnected) {
+        target.focus();
+      } else {
+        menuTriggerRef.current?.focus();
+      }
+    });
+  }, []);
+
+  const handleOpenResultDetails = useCallback((trigger?: HTMLElement) => {
+    if (trigger) detailReturnFocusRef.current = trigger;
+    setOpenMenu(null);
+    setContextMenu(null);
+    setShowResultDetails(true);
   }, []);
 
   const handleAddFiles = useCallback(async () => {
-    try {
-      const picked = await open({
-        multiple: true,
-        directory: false,
-        title: "Pilih file untuk dihitung hash-nya",
-      });
-      if (!picked) return;
-      const paths = Array.isArray(picked) ? picked : [picked];
-      await enqueuePaths(paths);
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [enqueuePaths, showToast]);
+    if (loadingActions.addFiles) return;
+    await withLoadingAction("addFiles", async () => {
+      try {
+        const picked = await open({
+          multiple: true,
+          directory: false,
+          title: "Pilih file untuk dihitung hash-nya",
+        });
+        if (!picked) return;
+        const paths = Array.isArray(picked) ? picked : [picked];
+        await enqueuePaths(paths);
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
+      }
+    });
+  }, [enqueuePaths, loadingActions.addFiles, showToast, withLoadingAction]);
 
   const handleAddFolder = useCallback(async () => {
-    try {
-      const picked = await open({
-        multiple: false,
-        directory: true,
-        title: "Pilih folder untuk dihitung hash-nya",
-      });
-      if (!picked || Array.isArray(picked)) return;
-      await enqueuePaths([picked]);
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [enqueuePaths, showToast]);
+    if (loadingActions.addFolder) return;
+    await withLoadingAction("addFolder", async () => {
+      try {
+        const picked = await open({
+          multiple: false,
+          directory: true,
+          title: "Pilih folder untuk dihitung hash-nya",
+        });
+        if (!picked || Array.isArray(picked)) return;
+        await enqueuePaths([picked]);
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
+      }
+    });
+  }, [enqueuePaths, loadingActions.addFolder, showToast, withLoadingAction]);
 
   const handleStop = useCallback(async () => {
-    try {
-      await cancelJob(0);
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [showToast]);
+    if (loadingActions.stop) return;
+    await withLoadingAction("stop", async () => {
+      try {
+        await cancelJob(0);
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
+      }
+    });
+  }, [loadingActions.stop, showToast, withLoadingAction]);
 
   const handleClear = useCallback(async () => {
-    try {
-      await clearSession();
-      rowsRef.current = [];
-      rowIndexByIdRef.current.clear();
-      totalProcessedBytesRef.current = 0;
-      setRows([]);
-      setHashResultVersion((version) => version + 1);
-      setSelectedIds(new Set());
-      setActiveJobIds([]);
-      setSpeedBps(0);
-      speedSampleRef.current = { ts: 0, bytes: 0 };
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [showToast]);
+    if (loadingActions.clear) return;
+    await withLoadingAction("clear", async () => {
+      try {
+        await clearSession();
+        rowsRef.current = [];
+        rowIndexByIdRef.current.clear();
+        totalProcessedBytesRef.current = 0;
+        setRows([]);
+        setHashResultVersion((version) => version + 1);
+        setSelectedIds(new Set());
+        setActiveJobIds([]);
+        setSpeedBps(0);
+        speedSampleRef.current = { ts: 0, bytes: 0 };
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
+      }
+    });
+  }, [loadingActions.clear, showToast, withLoadingAction]);
 
   const handleRemoveSelected = useCallback(async () => {
     const ids = Array.from(selectedIdsRef.current);
     if (ids.length === 0) return;
+    if (loadingActions.remove) return;
     const realIds = ids.filter((id) => id > 0);
-    try {
-      if (realIds.length > 0) {
-        await removeRows(realIds);
-      }
-      removeRowsFromState((row) => selectedIdsRef.current.has(row.rowId));
-      setSelectedIds(new Set());
-      showToast(`${ids.length} baris dihapus dari daftar (file di disk tetap aman).`, "info");
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [removeRowsFromState, showToast]);
-
-  const handleCopy = useCallback(
-    async (mode: CopyMode, targetRows?: FileRow[]) => {
-      const source =
-        targetRows ??
-        (selectedIdsRef.current.size > 0
-          ? rowsRef.current.filter((r) => selectedIdsRef.current.has(r.rowId))
-          : rowsRef.current);
-
-      if (source.length === 0) {
-        showToast("Tidak ada baris untuk disalin.", "info");
-        return;
-      }
-
-      const text = buildCopyText(
-        source,
-        mode,
-        settingsRef.current.algorithms,
-        identicalGroups,
-        matchStates,
-        settingsRef.current.uppercase_hashes,
-        settingsRef.current.crc32_decimal,
-      );
-
-      if (!text) {
-        showToast("Nilai hash belum tersedia untuk baris yang dipilih.", "info");
-        return;
-      }
-
+    await withLoadingAction("remove", async () => {
       try {
-        await writeText(text);
-        showToast(`Disalin (${source.length} baris).`, "ok");
+        if (realIds.length > 0) {
+          await removeRows(realIds);
+        }
+        removeRowsFromState((row) => selectedIdsRef.current.has(row.rowId));
+        setSelectedIds(new Set());
+        showToast(`${ids.length} baris dihapus dari daftar (file di disk tetap aman).`, "info");
       } catch (err) {
         showToast(formatCommandError(err), "error");
       }
+    });
+  }, [loadingActions.remove, removeRowsFromState, showToast, withLoadingAction]);
+
+  const handleCopy = useCallback(
+    async (mode: CopyMode, targetRows?: FileRow[]) => {
+      if (loadingActions.copy) return;
+      await withLoadingAction("copy", async () => {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+        const source =
+          targetRows ??
+          (selectedIdsRef.current.size > 0
+            ? rowsRef.current.filter((r) => selectedIdsRef.current.has(r.rowId))
+            : rowsRef.current);
+
+        if (source.length === 0) {
+          showToast("Tidak ada baris untuk disalin.", "info");
+          return;
+        }
+
+        const text = buildCopyText(
+          source,
+          mode,
+          settingsRef.current.algorithms,
+          identicalGroups,
+          matchStates,
+          settingsRef.current.uppercase_hashes,
+          settingsRef.current.crc32_decimal,
+        );
+
+        if (!text) {
+          showToast("Nilai hash belum tersedia untuk baris yang dipilih.", "info");
+          return;
+        }
+
+        try {
+          await writeText(text);
+          showToast(`Disalin (${source.length} baris).`, "ok");
+        } catch (err) {
+          showToast(formatCommandError(err), "error");
+        }
+      });
     },
-    [identicalGroups, matchStates, showToast],
+    [identicalGroups, loadingActions.copy, matchStates, showToast, withLoadingAction],
   );
 
   const handleExport = useCallback(
     async (format: ExportFormat) => {
+      if (loadingActions.export) return;
       const selected = selectedIdsRef.current;
       const sourceRows =
         selected.size > 0
@@ -651,119 +745,142 @@ export default function App() {
         xml: "XML",
       };
 
-      try {
-        const destination = await save({
-          title: `Ekspor hasil sebagai ${extLabel[format]}`,
-          defaultPath: `hashdesk-laporan.${format}`,
-          filters: [{ name: extLabel[format], extensions: [format] }],
-        });
-        if (!destination) return;
+      await withLoadingAction("export", async () => {
+        try {
+          const destination = await save({
+            title: `Ekspor hasil sebagai ${extLabel[format]}`,
+            defaultPath: `rustyHash-laporan.${format}`,
+            filters: [{ name: extLabel[format], extensions: [format] }],
+          });
+          if (!destination) return;
 
-        const exportRows: ExportRow[] = sourceRows.map((r) => ({
-          name: r.name,
-          status: statusLabel(r),
-          identical_group: identicalGroups.get(r.rowId) ?? null,
-          match_state: matchStateLabel(matchStates.get(r.rowId) ?? "none"),
-          hashes: r.hashes,
-          size: r.size,
-          modified_ms: r.modifiedMs,
-          extension: r.extension,
-          path: r.path,
-          duration_ms: r.durationMs,
-          error: r.errorMessage,
-        }));
+          const exportRows: ExportRow[] = sourceRows.map((r) => ({
+            name: r.name,
+            status: statusLabel(r),
+            identical_group: identicalGroups.get(r.rowId) ?? null,
+            match_state: matchStateLabel(matchStates.get(r.rowId) ?? "none"),
+            hashes: r.hashes,
+            size: r.size,
+            modified_ms: r.modifiedMs,
+            extension: r.extension,
+            path: r.path,
+            duration_ms: r.durationMs,
+            error: r.errorMessage,
+          }));
 
-        const count = await exportResults(exportRows, format, destination, {
-          algorithms: settingsRef.current.algorithms,
-          uppercase_hashes: settingsRef.current.uppercase_hashes,
-          crc32_decimal: settingsRef.current.crc32_decimal,
-        });
-        showToast(`${count} file berhasil diekspor ke ${format.toUpperCase()}.`, "ok");
-      } catch (err) {
-        showToast(formatCommandError(err), "error");
-      }
+          const count = await exportResults(exportRows, format, destination, {
+            algorithms: settingsRef.current.algorithms,
+            uppercase_hashes: settingsRef.current.uppercase_hashes,
+            crc32_decimal: settingsRef.current.crc32_decimal,
+          });
+          showToast(`${count} file berhasil diekspor ke ${format.toUpperCase()}.`, "ok");
+        } catch (err) {
+          showToast(formatCommandError(err), "error");
+        }
+      });
     },
-    [identicalGroups, matchStates, showToast],
+    [identicalGroups, loadingActions.export, matchStates, showToast, withLoadingAction],
   );
 
   const handlePasteClipboardCompare = useCallback(async () => {
-    try {
-      const clip = await readText();
-      if (!clip || !clip.trim()) {
-        showToast("Clipboard kosong.", "info");
-        return;
+    if (loadingActions.paste) return;
+    await withLoadingAction("paste", async () => {
+      try {
+        const clip = await readText();
+        if (!clip || !clip.trim()) {
+          showToast("Clipboard kosong.", "info");
+          return;
+        }
+        setCompareInput(clip.trim());
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
       }
-      setCompareInput(clip.trim());
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [showToast]);
+    });
+  }, [loadingActions.paste, showToast, withLoadingAction]);
+
+  const handleRevealInExplorer = useCallback(
+    async (rowId: number) => {
+      if (loadingActions.reveal) return;
+      await withLoadingAction("reveal", async () => {
+        try {
+          await revealInExplorer(rowId);
+        } catch (err) {
+          showToast(formatCommandError(err), "error");
+        }
+      });
+    },
+    [loadingActions.reveal, showToast, withLoadingAction],
+  );
 
   const handleSaveSettings = useCallback(
     async (next: AppSettings) => {
-      const saved = await saveSettings(next);
-      setSettings(saved);
-      showToast("Pengaturan disimpan.", "ok");
+      await withLoadingAction("saveSettings", async () => {
+        const saved = await saveSettings(next);
+        setSettings(saved);
+        showToast("Pengaturan disimpan.", "ok");
+      });
     },
-    [showToast],
+    [showToast, withLoadingAction],
   );
 
-  const handleToggleContextMenu = useCallback(async (enabled: boolean) => {
-    const actual = await setExplorerContextMenu(enabled);
-    setSettings((prev) => ({ ...prev, context_menu_enabled: actual }));
-    return actual;
-  }, []);
+  const handleToggleContextMenu = useCallback(
+    async (enabled: boolean) =>
+      withLoadingAction("explorerMenu", async () => {
+        const actual = await setExplorerContextMenu(enabled);
+        setSettings((prev) => ({ ...prev, context_menu_enabled: actual }));
+        return actual;
+      }),
+    [withLoadingAction],
+  );
 
   const handleConfirmTrash = useCallback(async () => {
     if (!trashConfirmRows || trashConfirmRows.length === 0) return;
+    if (loadingActions.trash) return;
     const targets = trashConfirmRows.filter((r) => r.rowId > 0);
     setTrashConfirmRows(null);
 
     if (targets.length === 0) return;
-    try {
-      const results = await trashFiles(
-        0,
-        targets.map((r) => r.rowId),
-      );
-      const removedIds = new Set(results.filter((r) => r.ok).map((r) => r.row_id));
-      const failed = results.filter((r) => !r.ok);
-
-      if (removedIds.size > 0) {
-        removeRowsFromState((row) => removedIds.has(row.rowId));
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          for (const id of removedIds) next.delete(id);
-          return next;
-        });
-      }
-
-      if (failed.length > 0) {
-        showToast(
-          `${removedIds.size} dipindahkan, ${failed.length} gagal: ${failed[0].message ?? ""}`,
-          "error",
+    await withLoadingAction("trash", async () => {
+      try {
+        const results = await trashFiles(
+          0,
+          targets.map((r) => r.rowId),
         );
-      } else {
-        showToast(`${removedIds.size} file dipindahkan ke Recycle Bin.`, "ok");
-      }
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [removeRowsFromState, showToast, trashConfirmRows]);
+        const removedIds = new Set(results.filter((r) => r.ok).map((r) => r.row_id));
+        const failed = results.filter((r) => !r.ok);
 
-  const handleConfirmVirusTotal = useCallback(async () => {
-    if (!vtConfirmRow) return;
-    const target = vtConfirmRow;
-    setVtConfirmRow(null);
-    try {
-      await openVirusTotal(target.rowId);
-    } catch (err) {
-      showToast(formatCommandError(err), "error");
-    }
-  }, [showToast, vtConfirmRow]);
+        if (removedIds.size > 0) {
+          removeRowsFromState((row) => removedIds.has(row.rowId));
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            for (const id of removedIds) next.delete(id);
+            return next;
+          });
+        }
+
+        if (failed.length > 0) {
+          showToast(
+            `${removedIds.size} dipindahkan, ${failed.length} gagal: ${failed[0].message ?? ""}`,
+            "error",
+          );
+        } else {
+          showToast(`${removedIds.size} file dipindahkan ke Recycle Bin.`, "ok");
+        }
+      } catch (err) {
+        showToast(formatCommandError(err), "error");
+      }
+    });
+  }, [
+    loadingActions.trash,
+    removeRowsFromState,
+    showToast,
+    trashConfirmRows,
+    withLoadingAction,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showSettings || showResultDetails || trashConfirmRows || vtConfirmRow) return;
+      if (showSettings || showResultDetails || trashConfirmRows) return;
 
       const target = e.target as HTMLElement | null;
       const inInput =
@@ -815,10 +932,22 @@ export default function App() {
     showResultDetails,
     showSettings,
     trashConfirmRows,
-    vtConfirmRow,
   ]);
 
   const activeWeak = hasWeakAlgorithm(settings.algorithms);
+  const activeLoadingLabels = LOADING_ACTION_LABELS.filter(
+    ({ action }) => (loadingActions[action] ?? 0) > 0,
+  ).map(({ label }) => label);
+  const isAddingFiles = (loadingActions.addFiles ?? 0) > 0;
+  const isAddingFolder = (loadingActions.addFolder ?? 0) > 0;
+  const isStopping = (loadingActions.stop ?? 0) > 0;
+  const isClearing = (loadingActions.clear ?? 0) > 0;
+  const isRemoving = (loadingActions.remove ?? 0) > 0;
+  const isCopying = (loadingActions.copy ?? 0) > 0;
+  const isExporting = (loadingActions.export ?? 0) > 0;
+  const isPasting = (loadingActions.paste ?? 0) > 0;
+  const isRevealing = (loadingActions.reveal ?? 0) > 0;
+  const isTrashing = (loadingActions.trash ?? 0) > 0;
 
   return (
     <div className="app-shell">
@@ -826,47 +955,53 @@ export default function App() {
         <div className="toolbar-group">
           <h1 className="brand-mark">
             <span className="brand-hash" aria-hidden="true">#</span>
-            <span>HashDesk</span>
+            <span>rustyHash</span>
           </h1>
           <div className="toolbar-sep" aria-hidden="true" />
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => void handleAddFiles()}
+            disabled={isAddingFiles}
+            aria-busy={isAddingFiles}
             title="Tambah file (Ctrl+O)"
           >
             <IconFilePlus />
-            <span>Tambah File</span>
+            <span>{isAddingFiles ? "Menyiapkan file…" : "Tambah File"}</span>
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => void handleAddFolder()}
+            disabled={isAddingFolder}
+            aria-busy={isAddingFolder}
             title="Tambah folder"
           >
             <IconFolderPlus />
-            <span>Tambah Folder</span>
+            <span>{isAddingFolder ? "Menyiapkan folder…" : "Tambah Folder"}</span>
           </button>
           <div className="toolbar-sep" aria-hidden="true" />
           <button
             type="button"
             className="btn"
             onClick={() => void handleStop()}
-            disabled={!isRunning}
+            disabled={!isRunning || isStopping}
+            aria-busy={isStopping}
             title="Hentikan proses (Esc)"
           >
             <IconStop />
-            <span>Stop</span>
+            <span>{isStopping ? "Menghentikan…" : "Stop"}</span>
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => void handleClear()}
-            disabled={rows.length === 0 && !isRunning}
+            disabled={(rows.length === 0 && !isRunning) || isClearing}
+            aria-busy={isClearing}
             title="Bersihkan daftar"
           >
             <IconTrash />
-            <span>Bersihkan</span>
+            <span>{isClearing ? "Membersihkan…" : "Bersihkan"}</span>
           </button>
         </div>
 
@@ -900,10 +1035,7 @@ export default function App() {
                   type="button"
                   className="menu-item"
                   role="menuitem"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    setShowResultDetails(true);
-                  }}
+                  onClick={() => handleOpenResultDetails(menuTriggerRef.current ?? undefined)}
                 >
                   <span>Lihat detail hasil</span>
                 </button>
@@ -911,62 +1043,52 @@ export default function App() {
                   type="button"
                   className="menu-item"
                   role="menuitem"
-                  disabled={!primarySelectedRow || primarySelectedRow.rowId < 0}
+                  disabled={
+                    !primarySelectedRow ||
+                    primarySelectedRow.rowId < 0 ||
+                    isRevealing
+                  }
+                  aria-busy={isRevealing}
                   onClick={() => {
                     const target = primarySelectedRow;
                     setOpenMenu(null);
                     if (!target) return;
-                    void revealInExplorer(target.rowId).catch((err) =>
-                      showToast(formatCommandError(err), "error"),
-                    );
+                    void handleRevealInExplorer(target.rowId);
                   }}
                 >
                   <IconFolderOpen size={12} />
-                  <span>Buka lokasi folder</span>
-                </button>
-                <button
-                  type="button"
-                  className="menu-item"
-                  role="menuitem"
-                  disabled={
-                    !primarySelectedRow ||
-                    !primarySelectedRow.hashes.sha256 ||
-                    primarySelectedRow.rowId < 0
-                  }
-                  onClick={() => {
-                    const target = primarySelectedRow;
-                    setOpenMenu(null);
-                    if (target) setVtConfirmRow(target);
-                  }}
-                >
-                  <IconExternal size={12} />
-                  <span>Cek hash di VirusTotal...</span>
+                  <span>{isRevealing ? "Membuka lokasi…" : "Buka lokasi folder"}</span>
                 </button>
                 <div className="menu-sep" />
                 <button
                   type="button"
                   className="menu-item"
                   role="menuitem"
+                  disabled={isRemoving}
+                  aria-busy={isRemoving}
                   onClick={() => {
                     setOpenMenu(null);
                     void handleRemoveSelected();
                   }}
                 >
                   <IconX size={12} />
-                  <span>Hapus dari daftar</span>
+                  <span>{isRemoving ? "Menghapus…" : "Hapus dari daftar"}</span>
                 </button>
                 <button
                   type="button"
                   className="menu-item menu-item-danger"
                   role="menuitem"
-                  disabled={selectedRows.every((r) => r.rowId < 0)}
+                  disabled={selectedRows.every((r) => r.rowId < 0) || isTrashing}
+                  aria-busy={isTrashing}
                   onClick={() => {
                     setOpenMenu(null);
                     setTrashConfirmRows(selectedRows);
                   }}
                 >
                   <IconTrash size={12} />
-                  <span>Pindahkan ke Recycle Bin...</span>
+                  <span>
+                    {isTrashing ? "Memindahkan…" : "Pindahkan ke Recycle Bin..."}
+                  </span>
                 </button>
               </div>
             ) : null}
@@ -976,7 +1098,8 @@ export default function App() {
             <button
               type="button"
               className="btn"
-              disabled={rows.length === 0}
+              disabled={rows.length === 0 || isCopying}
+              aria-busy={isCopying}
               aria-haspopup="menu"
               aria-expanded={openMenu === "copy"}
               onClick={(e) => {
@@ -988,7 +1111,7 @@ export default function App() {
               title="Salin hasil (Ctrl+C)"
             >
               <IconCopy />
-              <span>Salin</span>
+              <span>{isCopying ? "Menyalin…" : "Salin"}</span>
             </button>
             {openMenu === "copy" ? (
               <div
@@ -1043,7 +1166,8 @@ export default function App() {
             <button
               type="button"
               className="btn"
-              disabled={rows.length === 0}
+              disabled={rows.length === 0 || isExporting}
+              aria-busy={isExporting}
               aria-haspopup="menu"
               aria-expanded={openMenu === "export"}
               onClick={(e) => {
@@ -1055,7 +1179,7 @@ export default function App() {
               title="Ekspor baris terpilih, atau semua baris jika tidak ada pilihan (Ctrl+S)"
             >
               <IconExport />
-              <span>Ekspor</span>
+              <span>{isExporting ? "Mengekspor…" : "Ekspor"}</span>
             </button>
             {openMenu === "export" ? (
               <div
@@ -1079,6 +1203,7 @@ export default function App() {
                     type="button"
                     className="menu-item"
                     role="menuitem"
+                    disabled={isExporting}
                     onClick={() => {
                       setOpenMenu(null);
                       void handleExport(fmt);
@@ -1121,10 +1246,12 @@ export default function App() {
           type="button"
           className="btn"
           onClick={() => void handlePasteClipboardCompare()}
+          disabled={isPasting}
+          aria-busy={isPasting}
           title="Ambil hash dari clipboard"
         >
           <IconClipboard />
-          <span>Tempel dari clipboard</span>
+          <span>{isPasting ? "Membaca clipboard…" : "Tempel dari clipboard"}</span>
         </button>
         {compareInput ? (
           <button
@@ -1204,13 +1331,20 @@ export default function App() {
             uppercaseHashes={settings.uppercase_hashes}
             crc32Decimal={settings.crc32_decimal}
             onSelectRows={(ids) => setSelectedIds(ids)}
-            onOpenRowMenu={(coords, row) => {
+            onOpenRowMenu={(coords, row, trigger) => {
+              detailReturnFocusRef.current = trigger;
               setOpenMenu(null);
               const menuW = 228;
-              const menuH = 264;
+              const menuH = (settings.algorithms.length + 6) * 28 + 32;
               const x = Math.min(coords.x, window.innerWidth - menuW);
               const y = Math.min(coords.y, window.innerHeight - menuH);
               setContextMenu({ x: Math.max(8, x), y: Math.max(8, y), row });
+            }}
+            onOpenRowDetails={(row, trigger) => {
+              setSelectedIds((current) =>
+                current.has(row.rowId) ? current : new Set([row.rowId]),
+              );
+              handleOpenResultDetails(trigger);
             }}
           />
         )}
@@ -1224,6 +1358,11 @@ export default function App() {
 
       <footer className="status-bar" aria-live="polite">
         <div className="status-items">
+          {activeLoadingLabels.length > 0 ? (
+            <span className="action-loading" role="status" aria-busy="true">
+              {activeLoadingLabels.join(" · ")}
+            </span>
+          ) : null}
           <span>{stats.totalFiles} file</span>
           <span>{formatBytes(stats.totalBytes)}</span>
           {selectedIds.size > 0 ? <span>{selectedIds.size} dipilih</span> : null}
@@ -1275,13 +1414,23 @@ export default function App() {
             handleMenuKeyNavigation(e, () => setContextMenu(null))
           }
         >
+          <button
+            type="button"
+            className="menu-item"
+            role="menuitem"
+            onClick={() => handleOpenResultDetails()}
+          >
+            <span>Lihat detail hasil</span>
+          </button>
+          <div className="menu-sep" />
           {settings.algorithms.map((alg) => (
             <button
               key={alg}
               type="button"
               className="menu-item"
               role="menuitem"
-              disabled={!contextMenu.row.hashes[alg]}
+              aria-busy={isCopying}
+              disabled={!contextMenu.row.hashes[alg] || isCopying}
               onClick={() => {
                 setContextMenu(null);
                 void handleCopy(alg);
@@ -1295,6 +1444,8 @@ export default function App() {
             type="button"
             className="menu-item"
             role="menuitem"
+            disabled={isCopying}
+            aria-busy={isCopying}
             onClick={() => {
               setContextMenu(null);
               void handleCopy("path");
@@ -1307,6 +1458,8 @@ export default function App() {
             type="button"
             className="menu-item"
             role="menuitem"
+            disabled={isCopying}
+            aria-busy={isCopying}
             onClick={() => {
               setContextMenu(null);
               void handleCopy("full_row");
@@ -1320,50 +1473,38 @@ export default function App() {
             type="button"
             className="menu-item"
             role="menuitem"
-            disabled={contextMenu.row.rowId < 0}
+            disabled={contextMenu.row.rowId < 0 || isRevealing}
+            aria-busy={isRevealing}
             onClick={() => {
               const id = contextMenu.row.rowId;
               setContextMenu(null);
-              void revealInExplorer(id).catch((err) =>
-                showToast(formatCommandError(err), "error"),
-              );
+              void handleRevealInExplorer(id);
             }}
           >
             <IconFolderOpen size={12} />
-            <span>Buka lokasi folder</span>
-          </button>
-          <button
-            type="button"
-            className="menu-item"
-            role="menuitem"
-            disabled={!contextMenu.row.hashes.sha256 || contextMenu.row.rowId < 0}
-            onClick={() => {
-              const target = contextMenu.row;
-              setContextMenu(null);
-              setVtConfirmRow(target);
-            }}
-          >
-            <IconExternal size={12} />
-            <span>Cek hash di VirusTotal...</span>
+            <span>{isRevealing ? "Membuka lokasi…" : "Buka lokasi folder"}</span>
           </button>
           <div className="menu-sep" />
           <button
             type="button"
             className="menu-item"
             role="menuitem"
+            disabled={isRemoving}
+            aria-busy={isRemoving}
             onClick={() => {
               setContextMenu(null);
               void handleRemoveSelected();
             }}
           >
             <IconX size={12} />
-            <span>Hapus dari daftar (Delete)</span>
+            <span>{isRemoving ? "Menghapus…" : "Hapus dari daftar (Delete)"}</span>
           </button>
           <button
             type="button"
             className="menu-item menu-item-danger"
             role="menuitem"
-            disabled={selectedRows.every((r) => r.rowId < 0)}
+            disabled={selectedRows.every((r) => r.rowId < 0) || isTrashing}
+            aria-busy={isTrashing}
             onClick={() => {
               const targets =
                 selectedRows.length > 0 ? selectedRows : [contextMenu.row];
@@ -1372,7 +1513,7 @@ export default function App() {
             }}
           >
             <IconTrash size={12} />
-            <span>Pindahkan ke Recycle Bin...</span>
+            <span>{isTrashing ? "Memindahkan…" : "Pindahkan ke Recycle Bin..."}</span>
           </button>
         </div>
       ) : null}
@@ -1407,17 +1548,6 @@ export default function App() {
           danger
           onConfirm={() => void handleConfirmTrash()}
           onCancel={() => setTrashConfirmRows(null)}
-        />
-      ) : null}
-
-      {vtConfirmRow ? (
-        <ConfirmModal
-          title="Buka hash di VirusTotal?"
-          description="HashDesk tidak mengunggah file Anda, tetapi hash SHA-256 file ini akan dikirim ke situs pihak ketiga (virustotal.com) melalui browser Anda."
-          items={[vtConfirmRow.name, vtConfirmRow.hashes.sha256 ?? ""]}
-          confirmLabel="Buka VirusTotal"
-          onConfirm={() => void handleConfirmVirusTotal()}
-          onCancel={() => setVtConfirmRow(null)}
         />
       ) : null}
 

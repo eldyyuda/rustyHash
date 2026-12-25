@@ -27,9 +27,9 @@ mod platform {
 
     use super::{format_explorer_command, ShellError};
 
-    const FILE_KEY: &str = r"Software\Classes\*\shell\HashDesk";
-    const DIR_KEY: &str = r"Software\Classes\Directory\shell\HashDesk";
-    const MENU_LABEL: &str = "Hitung hash dengan HashDesk";
+    const FILE_KEY: &str = r"Software\Classes\*\shell\rustyHash";
+    const DIR_KEY: &str = r"Software\Classes\Directory\shell\rustyHash";
+    const MENU_LABEL: &str = "Hitung hash dengan rustyHash";
 
     fn register_key(hkcu: &RegKey, subkey_path: &str, exe_str: &str, cmd: &str) -> io::Result<()> {
         let (key, _) = hkcu.create_subkey_with_flags(subkey_path, KEY_WRITE)?;
@@ -103,10 +103,10 @@ mod tests {
 
     #[test]
     fn command_quotes_exe_with_spaces() {
-        let path = Path::new(r"C:\Program Files\HashDesk\hashdesk.exe");
+        let path = Path::new(r"C:\Program Files\rustyHash\rustyHash.exe");
         assert_eq!(
             format_explorer_command(path),
-            r#""C:\Program Files\HashDesk\hashdesk.exe" "%1""#
+            r#""C:\Program Files\rustyHash\rustyHash.exe" "%1""#
         );
     }
 }

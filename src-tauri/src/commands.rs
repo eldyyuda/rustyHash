@@ -12,7 +12,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::export::{export_to_file, ExportFormat, ExportOptions, ExportRow};
-use crate::hasher::{hash_file, is_valid_sha256_hex, Algorithm, HashError};
+use crate::hasher::{hash_file, Algorithm, HashError};
 use crate::scanner::{normalize_dedup_key, scan_paths, MAX_SCAN_FILES};
 use crate::settings::{self, AppSettings};
 use crate::shell_integration;
@@ -94,7 +94,6 @@ struct RowEntry {
     job_id: u64,
     path: PathBuf,
     dedup_key: OsString,
-    sha256: Option<String>,
 }
 
 pub struct AppState {
@@ -312,7 +311,6 @@ pub fn start_hash(
                         job_id,
                         path: file.path.clone(),
                         dedup_key: file.dedup_key.clone(),
-                        sha256: None,
                     },
                 );
                 let _ = tx.send(HashEvent::Queued {
@@ -355,12 +353,6 @@ pub fn start_hash(
 
             match res {
                 Ok(output) => {
-                    if let Some(sha256) = output.hashes.get(&Algorithm::Sha256) {
-                        let mut rows_map = state_arc.rows.lock().unwrap_or_else(|e| e.into_inner());
-                        if let Some(entry) = rows_map.get_mut(&row_id) {
-                            entry.sha256 = Some(sha256.clone());
-                        }
-                    }
                     done_count.fetch_add(1, Ordering::Relaxed);
                     let _ = tx.send(HashEvent::Done {
                         job_id,
@@ -625,39 +617,6 @@ pub fn reveal_in_explorer(
     app.opener()
         .reveal_item_in_dir(&path)
         .map_err(|e| CommandError::new("open_failed", format!("Gagal membuka folder: {e}")))
-}
-
-#[tauri::command]
-pub fn open_virustotal(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
-    row_id: u64,
-) -> Result<(), CommandError> {
-    let sha256 = {
-        let rows = state.rows.lock().unwrap_or_else(|e| e.into_inner());
-        rows.get(&row_id).and_then(|e| e.sha256.clone())
-    }
-    .ok_or_else(|| {
-        CommandError::new(
-            "sha256_missing",
-            "Hash SHA-256 belum tersedia untuk file ini. Aktifkan SHA-256 dan hitung ulang.",
-        )
-    })?;
-
-    if !is_valid_sha256_hex(&sha256) {
-        return Err(CommandError::new(
-            "invalid_hash",
-            "Format hash SHA-256 tidak valid.",
-        ));
-    }
-
-    let url = format!(
-        "https://www.virustotal.com/gui/file/{}",
-        sha256.to_ascii_lowercase()
-    );
-    app.opener()
-        .open_url(&url, None::<&str>)
-        .map_err(|e| CommandError::new("open_failed", format!("Gagal membuka browser: {e}")))
 }
 
 #[tauri::command]

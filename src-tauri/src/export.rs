@@ -186,7 +186,7 @@ pub fn render_txt(rows: &[ExportRow], options: &ExportOptions) -> String {
 pub fn render_html(rows: &[ExportRow], options: &ExportOptions) -> String {
     let mut out = String::new();
     out.push_str("<!doctype html>\n<html lang=\"id\">\n<head>\n<meta charset=\"utf-8\">\n");
-    out.push_str("<title>Laporan Hash - HashDesk</title>\n<style>\n");
+    out.push_str("<title>Laporan Hash - rustyHash</title>\n<style>\n");
     out.push_str("body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:#17202e;background:#f7f8fa;margin:16px}\n");
     out.push_str("h1{font-size:16px;margin:0 0 12px}\n");
     out.push_str(".file-result{padding:12px 0;border-bottom:1px solid #d5d9e0}\n");
@@ -197,7 +197,7 @@ pub fn render_html(rows: &[ExportRow], options: &ExportOptions) -> String {
     out.push_str("dd.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;word-break:break-all}\n");
     out.push_str("</style>\n</head>\n<body>\n");
     out.push_str(&format!(
-        "<h1>Laporan HashDesk ({} file)</h1>\n",
+        "<h1>Laporan rustyHash ({} file)</h1>\n",
         rows.len()
     ));
 
@@ -253,7 +253,7 @@ struct JsonExportRow<'a> {
 
 pub fn render_json(rows: &[ExportRow], options: &ExportOptions) -> Result<String, ExportError> {
     let payload = JsonExportPayload {
-        app: "HashDesk",
+        app: "rustyHash",
         algorithms: options.algorithms.iter().map(|a| a.as_label()).collect(),
         count: rows.len(),
         rows: rows
@@ -307,7 +307,7 @@ pub fn render_xml(rows: &[ExportRow], options: &ExportOptions) -> Result<String,
         .write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))
         .map_err(|e| ExportError::Xml(e.to_string()))?;
 
-    let mut root = BytesStart::new("hashdesk");
+    let mut root = BytesStart::new("rustyHash");
     let count_str = rows.len().to_string();
     root.push_attribute(("count", count_str.as_str()));
     writer
@@ -358,7 +358,7 @@ pub fn render_xml(rows: &[ExportRow], options: &ExportOptions) -> Result<String,
     }
 
     writer
-        .write_event(Event::End(BytesEnd::new("hashdesk")))
+        .write_event(Event::End(BytesEnd::new("rustyHash")))
         .map_err(|e| ExportError::Xml(e.to_string()))?;
 
     let bytes = writer.into_inner();
@@ -458,7 +458,7 @@ mod tests {
         assert_eq!(records[0].get(0), Some("Informasi"));
         assert!(records
             .iter()
-            .all(|record| record.is_empty() || record.len() == 2));
+            .all(|record| record.iter().all(str::is_empty) || record.len() == 2));
         assert!(records.iter().any(|record| {
             record.get(0) == Some("Nama file")
                 && record.get(1)
@@ -482,11 +482,13 @@ mod tests {
 
         assert!(records
             .iter()
-            .all(|record| record.is_empty() || record.len() == 2));
+            .all(|record| record.iter().all(str::is_empty) || record.len() == 2));
         assert!(records.iter().any(|record| {
             record.get(0) == Some("Nama file") && record.get(1) == Some("second.txt")
         }));
-        assert!(records.iter().any(|record| record.is_empty()));
+        assert!(records
+            .iter()
+            .any(|record| record.iter().all(str::is_empty)));
     }
 
     #[test]

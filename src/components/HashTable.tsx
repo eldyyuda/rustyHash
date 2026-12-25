@@ -30,7 +30,12 @@ interface HashTableProps {
   uppercaseHashes: boolean;
   crc32Decimal: boolean;
   onSelectRows: (ids: Set<number>, anchorId: number | null) => void;
-  onOpenRowMenu: (coords: { x: number; y: number }, row: FileRow) => void;
+  onOpenRowMenu: (
+    coords: { x: number; y: number },
+    row: FileRow,
+    trigger: HTMLElement,
+  ) => void;
+  onOpenRowDetails: (row: FileRow, trigger: HTMLElement) => void;
 }
 
 const ROW_HEIGHT = 28;
@@ -53,6 +58,7 @@ export function HashTable({
   crc32Decimal,
   onSelectRows,
   onOpenRowMenu,
+  onOpenRowDetails,
 }: HashTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
@@ -389,7 +395,7 @@ export function HashTable({
         onSelectRows(new Set([row.rowId]), row.rowId);
       }
       const rect = e.currentTarget.getBoundingClientRect();
-      onOpenRowMenu({ x: rect.left + 24, y: rect.bottom }, row);
+      onOpenRowMenu({ x: rect.left + 24, y: rect.bottom }, row, e.currentTarget);
     }
   };
 
@@ -516,6 +522,7 @@ export function HashTable({
                 }}
                 onFocus={() => setFocusedIndex(vi.index)}
                 onClick={(e) => handleRowClick(e, data.rowId, vi.index)}
+                onDoubleClick={(e) => onOpenRowDetails(data, e.currentTarget)}
                 onKeyDown={(e) => handleRowKeyDown(e, data, vi.index)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -524,7 +531,7 @@ export function HashTable({
                     lastAnchorRef.current = data.rowId;
                     onSelectRows(new Set([data.rowId]), data.rowId);
                   }
-                  onOpenRowMenu({ x: e.clientX, y: e.clientY }, data);
+                  onOpenRowMenu({ x: e.clientX, y: e.clientY }, data, e.currentTarget);
                 }}
               >
                 {tableRow.getVisibleCells().map((cell) => (

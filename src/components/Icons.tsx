@@ -102,13 +102,6 @@ export const IconFolderOpen = (p: IconProps) => (
   </Svg>
 );
 
-export const IconExternal = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5" />
-    <path d="M12.5 9v3.5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1H7" />
-  </Svg>
-);
-
 export const IconDuplicate = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 5.5h10M3 10.5h10" />

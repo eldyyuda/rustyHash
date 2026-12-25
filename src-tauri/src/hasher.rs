@@ -214,10 +214,6 @@ pub fn bytes_to_hex_lower(bytes: &[u8]) -> String {
     out
 }
 
-pub fn is_valid_sha256_hex(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
-}
-
 pub fn system_time_to_millis(time: SystemTime) -> Option<i64> {
     match time.duration_since(SystemTime::UNIX_EPOCH) {
         Ok(d) => i64::try_from(d.as_millis()).ok(),
@@ -439,7 +435,7 @@ mod tests {
     #[test]
     fn hash_file_missing_returns_typed_error() {
         let cancel = AtomicBool::new(false);
-        let path = Path::new("definitely_nonexistent_hashdesk_file_987654321.bin");
+        let path = Path::new("definitely_nonexistent_rustyHash_file_987654321.bin");
         let res = hash_file(path, &[Algorithm::Sha256], &cancel, |_| {});
         assert!(matches!(
             res,
@@ -457,7 +453,7 @@ mod tests {
             .expect("system clock")
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "hashdesk_small_{}_{}.bin",
+            "rustyHash_small_{}_{}.bin",
             std::process::id(),
             stamp
         ));
@@ -472,19 +468,5 @@ mod tests {
             output.hashes[&Algorithm::Sha256],
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
-    }
-
-    #[test]
-    fn sha256_validator_strict() {
-        assert!(is_valid_sha256_hex(
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        ));
-        assert!(is_valid_sha256_hex(
-            "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
-        ));
-        assert!(!is_valid_sha256_hex("e3b0c442"));
-        assert!(!is_valid_sha256_hex(
-            "z3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        ));
     }
 }

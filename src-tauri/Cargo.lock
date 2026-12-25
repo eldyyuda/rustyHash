@@ -1518,33 +1518,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
-name = "hashdesk"
-version = "0.1.0"
-dependencies = [
- "crc32fast",
- "csv",
- "md-5",
- "quick-xml 0.37.5",
- "rayon",
- "serde",
- "serde_json",
- "sha1",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-store",
- "thiserror 2.0.24",
- "tracing",
- "trash",
- "walkdir",
- "winreg 0.55.0",
-]
-
-[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3001,6 +2974,33 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rustyHash"
+version = "1.0.0"
+dependencies = [
+ "crc32fast",
+ "csv",
+ "md-5",
+ "quick-xml 0.37.5",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-store",
+ "thiserror 2.0.24",
+ "tracing",
+ "trash",
+ "walkdir",
+ "winreg 0.55.0",
+]
 
 [[package]]
 name = "ryu"

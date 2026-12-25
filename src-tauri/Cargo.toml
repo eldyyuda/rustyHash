@@ -1,12 +1,13 @@
 [package]
-name = "hashdesk"
-version = "0.1.0"
+name = "rustyHash"
+version = "1.0.0"
 description = "Aplikasi desktop Windows untuk menghitung, membandingkan, dan mengekspor hash file secara lokal."
-authors = ["HashDesk Contributors"]
+authors = ["rustyHash Contributors"]
+license = "MIT"
 edition = "2021"
 
 [lib]
-name = "hashdesk_lib"
+name = "rustyHash_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

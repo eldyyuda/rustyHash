@@ -72,7 +72,12 @@ export function SettingsModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <form className="modal-card modal-settings" ref={formRef} onSubmit={handleSubmit}>
+      <form
+        className="modal-card modal-settings"
+        ref={formRef}
+        onSubmit={handleSubmit}
+        aria-busy={saving || menuBusy}
+      >
         <div className="modal-header">
           <h2 id="settings-title" className="modal-title">
             Pengaturan
@@ -195,12 +200,18 @@ export function SettingsModal({
                 type="checkbox"
                 checked={draft.context_menu_enabled}
                 disabled={menuBusy}
+                aria-busy={menuBusy}
                 onChange={(e) => void handleContextMenuChange(e.target.checked)}
               />
               <span>
-                Tampilkan &ldquo;Hitung hash dengan HashDesk&rdquo; di menu klik kanan Explorer
+                Tampilkan &ldquo;Hitung hash dengan rustyHash&rdquo; di menu klik kanan Explorer
               </span>
             </label>
+            {menuBusy ? (
+              <p className="muted-text" role="status" aria-busy="true">
+                Menerapkan integrasi Explorer…
+              </p>
+            ) : null}
             <p className="muted-text">
               Didaftarkan per pengguna (HKCU) tanpa hak administrator. Pada Windows 11, menu ini muncul di bawah Show more options.
             </p>
@@ -208,7 +219,7 @@ export function SettingsModal({
 
           <section className="settings-section">
             <p className="muted-text">
-              Privasi: semua proses hashing berjalan lokal tanpa jaringan atau telemetri. Membuka VirusTotal hanya dilakukan atas klik Anda dan hanya mengirim hash SHA-256 (bukan file).
+              Privasi: hashing dan ekspor berjalan lokal. HashDesk tidak memakai jaringan atau telemetri.
             </p>
           </section>
 
@@ -224,7 +235,12 @@ export function SettingsModal({
           <button type="button" className="btn" onClick={onClose}>
             Batal
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={saving}
+            aria-busy={saving}
+          >
             {saving ? "Menyimpan…" : "Simpan"}
           </button>
         </div>

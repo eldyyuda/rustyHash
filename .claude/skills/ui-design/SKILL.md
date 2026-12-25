@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Desain UI/UX dan design token HashDesk. Gunakan saat membuat atau mengubah komponen, layout, warna, tipografi, tabel hasil, state kosong/error, dark mode, atau teks antarmuka.
+description: Desain UI/UX dan design token rustyHash. Gunakan saat membuat atau mengubah komponen, layout, warna, tipografi, tabel hasil, state kosong/error, dark mode, atau teks antarmuka.
 ---
 # UI Design
 

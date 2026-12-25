@@ -81,10 +81,6 @@ export async function revealInExplorer(rowId: number): Promise<void> {
   await invoke("reveal_in_explorer", { rowId });
 }
 
-export async function openVirusTotal(rowId: number): Promise<void> {
-  await invoke("open_virustotal", { rowId });
-}
-
 export async function getSettings(): Promise<AppSettings> {
   return invoke<AppSettings>("get_settings");
 }

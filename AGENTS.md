@@ -1,4 +1,4 @@
-# AGENTS.md: HashDesk
+# AGENTS.md: rustyHash
 
 Aplikasi desktop Windows untuk menghitung, membandingkan, dan mengekspor hash file. Semua diproses lokal. Referensi fungsi: utilitas sejenis HashMyFiles, tanpa memakai nama, ikon, atau asetnya.
 
@@ -29,7 +29,7 @@ Jika script frontend (`lint`, `test`, `typecheck`) sudah ada di package.json, ja
 1. Akses file dan hashing hanya di Rust. UI tidak mendapat izin `fs` atau `shell`.
 2. Hash secara streaming; jangan memuat seluruh file ke memori.
 3. Satu file gagal tidak boleh menghentikan antrean.
-4. Tidak ada jaringan atau telemetri. Membuka VirusTotal hanya atas klik pengguna.
+4. Tidak ada jaringan atau telemetri.
 5. Operasi merusak (Recycle Bin, registry) butuh tindakan eksplisit pengguna.
 6. Dependensi baru: jelaskan alasannya dan minta persetujuan.
 
@@ -42,7 +42,7 @@ Jika script frontend (`lint`, `test`, `typecheck`) sudah ada di package.json, ja
 
 ## Prioritas MVP
 P0: tambah file/folder, MD5/SHA1/SHA-256/384/512/CRC32, tabel live, progres + Stop, salin, identik + cocokkan clipboard, ekspor CSV/TXT/HTML, error per file.
-P1: menu Explorer, single instance, settings, dark mode, JSON/XML, buka folder, Recycle Bin, VirusTotal.
+P1: menu Explorer, single instance, settings, dark mode, JSON/XML, buka folder, Recycle Bin.
 
 ## Skills
 Muat hanya yang relevan dengan tugas. Untuk pekerjaan UI/copy/komentar, baca `DESIGN.md` sebagai arah visual dan `antislop.md` sebagai filter.

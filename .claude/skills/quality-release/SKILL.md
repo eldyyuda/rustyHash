@@ -1,6 +1,6 @@
 ---
 name: quality-release
-description: Testing, code review, performa, dan rilis HashDesk. Gunakan saat menulis test, memperbaiki bug, mereview PR, mengukur performa, menyiapkan CI, installer, atau versi rilis.
+description: Testing, code review, performa, dan rilis rustyHash. Gunakan saat menulis test, memperbaiki bug, mereview PR, mengukur performa, menyiapkan CI, installer, atau versi rilis.
 ---
 # Quality and Release
 

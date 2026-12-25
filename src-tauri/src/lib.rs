@@ -33,7 +33,7 @@ pub fn run() {
                 if let Some(st) = app.try_state::<Arc<AppState>>() {
                     st.push_pending_paths(paths);
                 }
-                let _ = app.emit("hashdesk://incoming-paths", ());
+                let _ = app.emit("rustyHash://incoming-paths", ());
             }
 
             if let Some(window) = app.get_webview_window("main") {
@@ -57,7 +57,7 @@ pub fn run() {
                     st.push_pending_paths(initial_paths);
                 }
             }
-            tracing::info!("HashDesk siap");
+            tracing::info!("rustyHash siap");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -70,13 +70,12 @@ pub fn run() {
             commands::get_context_menu_status,
             commands::trash_files,
             commands::reveal_in_explorer,
-            commands::open_virustotal,
             commands::get_settings,
             commands::save_settings,
             commands::drain_pending_paths,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {
-        tracing::error!("Gagal menjalankan HashDesk: {err}");
+        tracing::error!("Gagal menjalankan rustyHash: {err}");
     }
 }

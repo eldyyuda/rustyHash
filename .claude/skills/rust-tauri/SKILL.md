@@ -1,6 +1,6 @@
 ---
 name: rust-tauri
-description: Standar software engineering Rust dan Tauri v2 untuk HashDesk. Gunakan saat menulis atau refactor backend, IPC, hashing, konkurensi, pembatalan, progres, drag and drop, single instance, atau merancang modul.
+description: Standar software engineering Rust dan Tauri v2 untuk rustyHash. Gunakan saat menulis atau refactor backend, IPC, hashing, konkurensi, pembatalan, progres, drag and drop, single instance, atau merancang modul.
 ---
 # Rust + Tauri Engineering
 
